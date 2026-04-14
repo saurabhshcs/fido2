@@ -11,7 +11,7 @@
 
 ## 1. Executive Summary
 
-A production-ready Proof of Concept for FIDO2.1 compliant passkey authentication targeting European banking and telecommunications customers. Built in React Native (TypeScript) for iOS and Android, backed by a Node.js/TypeScript BFF (Backend for Frontend), and integrated with WSO2 Asgardeo SaaS as the CIAM Identity Provider.
+A production-ready Proof of Concept for FIDO2.1 compliant passkey authentication targeting European telecommunications customers. Built in React Native (TypeScript) for iOS and Android, backed by a Node.js/TypeScript BFF (Backend for Frontend), and integrated with WSO2 Asgardeo SaaS as the CIAM Identity Provider.
 
 The authentication strategy follows a **smart adaptive model**:
 - **Biometric-enrolled devices** → FIDO2.1 passkey (Face ID / fingerprint) — zero friction
@@ -904,8 +904,8 @@ fido2/
 | ADR-003 | Native Auth API (no redirect) | Fully native UX; no browser context leakage |
 | ADR-004 | `react-native-passkey` | Only FIDO2.1 compliant RN library (both platforms) |
 | ADR-005 | Zustand | Minimal auth state; no Redux overhead |
-| ADR-006 | DPoP token binding | RFC 9449 sender-constrained tokens; banking grade |
-| ADR-007 | Certificate pinning | OWASP MASVS L2 mandatory for banking/telco |
+| ADR-006 | DPoP token binding | RFC 9449 sender-constrained tokens; enterprise telco grade |
+| ADR-007 | Certificate pinning | OWASP MASVS L2 mandatory for enterprise telco |
 | ADR-008 | crmId identity model | Stable key decoupled from email + FIDO2; CRM-ready |
 | ADR-009 | MFA adaptive fallback | Asgardeo adaptive auth — FIDO2 primary, MFA fallback; drives passkey adoption organically |
 

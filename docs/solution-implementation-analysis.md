@@ -6,7 +6,7 @@
 **Status:** For Review & Decision  
 **Audience:** CFO · COO · CTO · Head of Engineering · Senior Engineering Manager · Senior Product Owner · Head of Security  
 **Reference Spec:** [docs/superpowers/specs/2026-04-14-fido2-asgardeo-design.md](superpowers/specs/2026-04-14-fido2-asgardeo-design.md)  
-**Compliance Scope:** ISO27001 · GDPR (Art.5/7/17/44) · FIDO2.1 · OWASP MASVS L2 · eIDAS · PCI-DSS (informational)
+**Compliance Scope:** ISO27001 · GDPR (Art.5/7/17/44) · FIDO2.1 · OWASP MASVS L2 · eIDAS · NIS2
 
 ---
 
@@ -264,7 +264,7 @@ TOTAL:       3 calendar weeks (~15 working days)
 | Security Reviewer | 8 days | £1,000/day | £8,000 |
 | QA Reviewer | 5 days | £775/day | £3,875 |
 | Product Owner | 3 days | £690/day | £2,070 |
-| External Penetration Test (mandatory for banking) | Fixed | £6,900 | £6,900 |
+| External Penetration Test (mandatory for enterprise telco) | Fixed | £6,900 | £6,900 |
 | Asgardeo SaaS (workshop/dev tier) | 3 months | Free | £0 |
 | CI/CD tooling + device farm | | | £1,750 |
 | **Subtotal** | | | **~£41,095** |
@@ -407,7 +407,7 @@ TOTAL:       3 calendar weeks (~15 working days)
 | ADR-003 | Native Auth API (no redirect) | Embedded auth via `response_mode=direct` |
 | ADR-004 | react-native-passkey | FIDO2.1 platform authenticator library |
 | ADR-005 | Zustand State Management | Lightweight, TypeScript-native, no boilerplate |
-| ADR-006 | DPoP Token Binding | RFC 9449 sender-constrained tokens (banking grade) |
+| ADR-006 | DPoP Token Binding | RFC 9449 sender-constrained tokens (enterprise telco grade) |
 | ADR-007 | Certificate Pinning | OWASP MASVS L2 MitM prevention |
 | ADR-008 | crmId Identity Model | Three-axis identity decoupling (FIDO2 + CRM + email) |
 | ADR-009 | Adaptive Auth MFA Fallback | Asgardeo script-based routing, no mobile code branch |
@@ -452,7 +452,7 @@ Regardless of delivery model, the following roles must be staffed:
 | Role | Why Human-Essential | Minimum Days |
 |---|---|---|
 | Technical Architect | Spec ownership, Asgardeo tenant setup, integration review, final sign-off | 15 |
-| External Penetration Tester | Banking-grade PoC requires independent security validation (cannot be self-certified) | 5 (vendor engagement) |
+| External Penetration Tester | Enterprise-grade PoC requires independent security validation (cannot be self-certified) | 5 (vendor engagement) |
 | GDPR / Legal Counsel | GDPR Art.7 consent flows, data processing agreements, Art.44 transfer review | 3 |
 | QA / UAT Lead | Physical device testing, user acceptance facilitation | 5 |
 
@@ -487,7 +487,7 @@ Before invoking agents, confirm:
 
 ```
 Cost saving:     £285,350
-Time saving:     19 weeks × opportunity cost (banking: £43K–430K/week)
+Time saving:     19 weeks × opportunity cost (telecoms: £43K–430K/week)
 Net ROI:         For any opportunity cost > £0, Model B dominates.
 Payback period:  Immediate — no investment horizon needed.
 ```

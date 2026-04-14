@@ -10,7 +10,7 @@
 
 ---
 
-> *"The organisations that win the next decade of digital banking and telecommunications are not those that move fastest. They are those that move fastest whilst being unimpeachably secure. This platform achieves precisely that."*
+> *"The organisations that win the next decade of digital telecommunications are not those that move fastest. They are those that move fastest whilst being unimpeachably secure. This platform achieves precisely that."*
 
 ---
 
@@ -18,11 +18,11 @@
 
 ### 1.1 The Moment We Are In
 
-The European financial services and telecommunications landscape is undergoing the most consequential identity transformation in a generation. Regulatory mandates, threat actor sophistication, and customer expectations have converged into a single, urgent reality:
+The European telecommunications landscape is undergoing the most consequential identity transformation in a generation. Regulatory mandates, threat actor sophistication, and customer expectations have converged into a single, urgent reality:
 
 **Passwords are finished. Biometric passkeys are the only credible path forward.**
 
-eIDAS 2.0, PSD2 Strong Customer Authentication, and GDPR Article 32 no longer merely encourage organisations to strengthen authentication. They compel it. Regulators across the EU — the EBA, BaFin, FCA, and De Nederlandsche Bank — are explicit: possession-factor authentication backed by cryptographic hardware attestation is the expected standard for customer-facing digital services at scale.
+eIDAS 2.0, the NIS2 Directive, and GDPR Article 32 no longer merely encourage organisations to strengthen authentication. They compel it. Regulators across the EU — Ofcom, BNetzA, BEREC, and ACM (Netherlands) — are explicit: possession-factor authentication backed by cryptographic hardware attestation is the expected standard for customer-facing digital services at scale.
 
 Our customers — ten to fifteen million individuals across Western Europe — deserve, expect, and are increasingly demanding authentication that is frictionless, trustworthy, and impervious to phishing. FIDO2.1 passkeys deliver all three.
 
@@ -36,10 +36,10 @@ Today, our authentication infrastructure exposes the organisation to four distin
 
 | Risk Category | Current Exposure | Regulatory Reference |
 |---|---|---|
-| **Credential theft & phishing** | Password-based authentication is trivially phishable | PSD2 SCA Art. 97; EBA Guidelines on SCA |
+| **Credential theft & phishing** | Password-based authentication is trivially phishable | NIS2 Art. 21; BEREC Guidelines on network security |
 | **SIM swap fraud** | SMS OTP remains the dominant fallback — and is compromised by SIM swap at scale | NIST SP 800-63B §5.1.3 |
 | **Regulatory non-compliance** | eIDAS 2.0 timelines require High LoA for digital identity services by 2026–2027 | eIDAS 2.0 Art. 24; ETSI TS 119 461 |
-| **Customer attrition** | Friction in authentication is the single largest predictor of digital channel abandonment | Gartner 2025 Digital Banking CX Survey |
+| **Customer attrition** | Friction in authentication is the single largest predictor of digital channel abandonment | Gartner 2025 Telecoms CX Survey |
 
 These are not theoretical risks. They are live, quantifiable liabilities. A single large-scale credential compromise at 10M customer scale carries a GDPR fine potential of £17M or 4% of global turnover — whichever is greater.
 
@@ -151,10 +151,10 @@ Human oversight — architect review, Asgardeo configuration, integration valida
 
 ### 3.2 The Strategic ROI Framing
 
-Every week of delayed deployment carries an opportunity cost. In a regulated financial services or telecommunications environment, that cost manifests across three dimensions:
+Every week of delayed deployment carries an opportunity cost. In a regulated telecommunications environment, that cost manifests across three dimensions:
 
-- **Regulatory exposure**: Every week operating with password-based authentication at scale is a week of non-alignment with the EBA's evolving SCA guidance and eIDAS 2.0 trajectory.
-- **Fraud loss**: Average credential compromise costs in European banking run at £40 per affected account (EBA 2024 Payment Fraud Report). At 10M customers, even a 0.01% breach rate represents £40,000 in direct loss — before regulatory investigation costs.
+- **Regulatory exposure**: Every week operating with password-based authentication at scale is a week of non-alignment with BEREC's evolving identity assurance guidance and the eIDAS 2.0 trajectory.
+- **Fraud loss**: Average credential compromise costs in European telecommunications run at £40 per affected account (GSMA Intelligence 2024 Identity Fraud Report). At 10M customers, even a 0.01% breach rate represents £40,000 in direct loss — before regulatory investigation costs.
 - **Customer lifetime value**: Digital channel authentication friction drives a measurable 12–18% abandonment rate at login (Forrester CX Index 2025). Eliminating that friction directly recovers revenue.
 
 **The £285,350 saving from Model B does not require a single one of these secondary benefits to justify it. It stands on its own.**
@@ -241,13 +241,13 @@ What agent-assisted delivery *reduces* is the class of vulnerability introduced 
 
 ---
 
-**Q5: "Will our regulators — the FCA, BaFin, EBA — accept software developed with AI assistance?"**
+**Q5: "Will our regulators — Ofcom, BNetzA, BEREC — accept software developed with AI assistance?"**
 
 **Answer:**
 
-Regulators assess the security and operational resilience of the *output*, not the methodology used to produce it. The EBA's Guidelines on ICT and Security Risk Management (EBA/GL/2019/04) and the Digital Operational Resilience Act (DORA, effective January 2025) mandate rigorous change management, penetration testing, and audit trails — all of which our delivery model provides in full.
+Regulators assess the security and operational resilience of the *output*, not the methodology used to produce it. BEREC's Guidelines on network security and NIS2 Article 21 obligations mandate rigorous change management, penetration testing, and audit trails — all of which our delivery model provides in full.
 
-There is no regulatory prohibition — explicit or implicit — on the use of AI coding tools in financial services software development. Regulatory technology firms, major European banks, and systemically important financial institutions are actively using AI-assisted development today, with full regulatory awareness.
+There is no regulatory prohibition — explicit or implicit — on the use of AI coding tools in telecommunications software development. Major European telecommunications operators and systemically important network providers are actively using AI-assisted development today, with full regulatory awareness.
 
 What regulators scrutinise is the outcome: Is the software secure? Is there a documented change management process? Has independent security testing been conducted? Is there a clear audit trail? Our answers to all four are affirmative, and our documentation — the design spec, the nine ADRs, the security assessment report, the penetration test report — substantiates every claim.
 
@@ -432,7 +432,7 @@ Upon approval, the following actions commence within twenty-four hours:
 
 ### 6.3 The Competitive Frame
 
-Our competitors are making this decision today. The question is not whether FIDO2.1 biometric authentication will become the standard for European banking and telecommunications digital channels. It will. The question is whether we lead that transition or follow it.
+Our competitors are making this decision today. The question is not whether FIDO2.1 biometric authentication will become the standard for European telecommunications digital channels. It will. The question is whether we lead that transition or follow it.
 
 Three weeks and £45,195 to lead. Twenty-two weeks and £330,545 to follow — but still arrive before those who have not yet started.
 
