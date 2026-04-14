@@ -187,22 +187,22 @@ Week  21-22: Sprint 10 — Remediation, final architecture artifacts, sign-off
 TOTAL:       22 weeks (~5.5 months)
 ```
 
-### 3.4 Cost Estimate — Human Team (European Rates)
+### 3.4 Cost Estimate — Human Team (UK Market Rates)
 
-| Role | Days | Day Rate (€) | Total (€) |
+| Role | Days | Day Rate (£) | Total (£) |
 |---|---|---|---|
-| Senior RN Developer | 70 | €1,000 | €70,000 |
-| Senior Backend Developer | 89 | €1,000 | €89,000 |
-| Senior Security Engineer | 40 | €1,200 | €48,000 |
-| Enterprise Architect | 40 | €1,200 | €48,000 |
-| QA Lead / SDET | 55 | €900 | €49,500 |
-| Project Manager | 22 weeks × 1.5 d/w | €800 | €26,400 |
-| **Subtotal** | | | **€330,900** |
-| Tools + licences (Asgardeo, CI/CD, devices) | | | €8,000 |
-| Contingency (15%) | | | €50,685 |
-| **Total Human Delivery** | | | **~€389,585** |
+| Senior RN Developer | 70 | £850 | £59,500 |
+| Senior Backend Developer | 89 | £850 | £75,650 |
+| Senior Security Engineer | 40 | £1,000 | £40,000 |
+| Enterprise Architect | 40 | £1,000 | £40,000 |
+| QA Lead / SDET | 55 | £775 | £42,625 |
+| Project Manager | 22 weeks × 1.5 d/w | £690 | £22,770 |
+| **Subtotal** | | | **£280,545** |
+| Tools + licences (Asgardeo, CI/CD, devices) | | | £6,900 |
+| Contingency (15%) | | | £43,100 |
+| **Total Human Delivery** | | | **~£330,545** |
 
-> _Day rates are market benchmarks for senior specialists in Western Europe. Rates vary by country (DE/NL/CH: higher; PL/RO: lower)._
+> _Day rates reflect UK contractor market benchmarks for senior specialists. Western European rates (DE/NL/CH) are broadly comparable; Eastern European rates (PL/RO) are typically 20–35% lower._
 
 ---
 
@@ -259,17 +259,17 @@ TOTAL:       3 calendar weeks (~15 working days)
 
 | Item | Volume | Unit Cost | Total |
 |---|---|---|---|
-| Claude API compute (Sonnet 4.6) | ~120M tokens | $3/M (input) + $15/M (output) | ~$4,500 |
-| Technical Architect oversight | 15 days | €1,200/day | €18,000 |
-| Security Reviewer | 8 days | €1,200/day | €9,600 |
-| QA Reviewer | 5 days | €900/day | €4,500 |
-| Product Owner | 3 days | €800/day | €2,400 |
-| External Penetration Test (mandatory for banking) | Fixed | €8,000 | €8,000 |
-| Asgardeo SaaS (workshop/dev tier) | 3 months | Free | €0 |
-| CI/CD tooling + device farm | | | €2,000 |
-| **Subtotal** | | | **~€49,000** |
-| Contingency (10%) | | | €4,900 |
-| **Total Agent-Assisted Delivery** | | | **~€54,000** |
+| Claude API compute (Sonnet 4.6) | ~120M tokens | $3/M (input) + $15/M (output) | ~£3,500 |
+| Technical Architect oversight | 15 days | £1,000/day | £15,000 |
+| Security Reviewer | 8 days | £1,000/day | £8,000 |
+| QA Reviewer | 5 days | £775/day | £3,875 |
+| Product Owner | 3 days | £690/day | £2,070 |
+| External Penetration Test (mandatory for banking) | Fixed | £6,900 | £6,900 |
+| Asgardeo SaaS (workshop/dev tier) | 3 months | Free | £0 |
+| CI/CD tooling + device farm | | | £1,750 |
+| **Subtotal** | | | **~£41,095** |
+| Contingency (10%) | | | £4,100 |
+| **Total Agent-Assisted Delivery** | | | **~£45,195** |
 
 ---
 
@@ -281,7 +281,7 @@ TOTAL:       3 calendar weeks (~15 working days)
 |---|---|---|---|
 | **Total effort (person-days)** | 294 person-days | 31 human oversight-days + agent compute | **−90% person-days** |
 | **Calendar duration** | 22 weeks (5.5 months) | 3 weeks | **−86% time-to-delivery** |
-| **Total cost** | ~€390,000 | ~€54,000 | **−86% cost** |
+| **Total cost** | ~£330,545 | ~£45,195 | **−86% cost** |
 | **Time-to-first-working-build** | 8–10 weeks | 5 days | **−95% time** |
 | **Architecture artifacts complete** | Week 18–20 | Day 5–8 | **Earlier** |
 | **Security review complete** | Week 20 | Day 8–10 | **Earlier** |
@@ -437,7 +437,7 @@ Rationale:
 
 1. **Speed to value**: A working, secure, auditable PoC in 3 weeks vs. 5.5 months. This is decisive for stakeholder confidence and regulatory timeline alignment.
 
-2. **Cost efficiency**: €54K vs. €390K — an 86% reduction. Budget preserved for production infrastructure, external penetration testing, and regulatory consultancy.
+2. **Cost efficiency**: £45K vs. £330K — an 86% reduction. Budget preserved for production infrastructure, external penetration testing, and regulatory consultancy.
 
 3. **Talent scarcity**: Senior FIDO2 + React Native + DPoP engineers are rare in Europe. Recruiting a full team of this calibre typically adds 6–8 weeks before development begins, not included in Model A estimate.
 
@@ -475,7 +475,7 @@ Before invoking agents, confirm:
 
 | | Model A (Human Team) | Model B (Agents + Oversight) | Saving |
 |---|---|---|---|
-| **Total cost** | €389,585 | €54,000 | **€335,585 (86%)** |
+| **Total cost** | £330,545 | £45,195 | **£285,350 (86%)** |
 | **Calendar duration** | 22 weeks | 3 weeks | **19 weeks (86%)** |
 | **Time to working demo** | 8–10 weeks | 5 days | **~95% faster** |
 | **Person-days** | 294 | 31 | **263 person-days** |
@@ -486,9 +486,9 @@ Before invoking agents, confirm:
 ### ROI Calculation (Model B vs. Model A)
 
 ```
-Cost saving:     €335,585
-Time saving:     19 weeks × opportunity cost (banking: €50K–500K/week)
-Net ROI:         For any opportunity cost > €0, Model B dominates.
+Cost saving:     £285,350
+Time saving:     19 weeks × opportunity cost (banking: £43K–430K/week)
+Net ROI:         For any opportunity cost > £0, Model B dominates.
 Payback period:  Immediate — no investment horizon needed.
 ```
 
@@ -568,5 +568,5 @@ Capabilities:
 **Approvals required:**
 - [ ] CTO / Head of Engineering
 - [ ] Head of Security / CISO
-- [ ] CFO (budget approval — Model B: €54K)
+- [ ] CFO (budget approval — Model B: £45,195)
 - [ ] Senior Product Owner (scope confirmation)

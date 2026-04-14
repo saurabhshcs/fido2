@@ -41,7 +41,7 @@ Today, our authentication infrastructure exposes the organisation to four distin
 | **Regulatory non-compliance** | eIDAS 2.0 timelines require High LoA for digital identity services by 2026–2027 | eIDAS 2.0 Art. 24; ETSI TS 119 461 |
 | **Customer attrition** | Friction in authentication is the single largest predictor of digital channel abandonment | Gartner 2025 Digital Banking CX Survey |
 
-These are not theoretical risks. They are live, quantifiable liabilities. A single large-scale credential compromise at 10M customer scale carries a GDPR fine potential of €20M or 4% of global turnover — whichever is greater.
+These are not theoretical risks. They are live, quantifiable liabilities. A single large-scale credential compromise at 10M customer scale carries a GDPR fine potential of £17M or 4% of global turnover — whichever is greater.
 
 **This platform eliminates the first three risks categorically and transforms the fourth into a competitive advantage.**
 
@@ -142,7 +142,7 @@ Human oversight — architect review, Asgardeo configuration, integration valida
 
 | Metric | Conventional Delivery | Agent-Assisted Delivery | Advantage |
 |---|---|---|---|
-| **Total investment** | €389,585 | €54,000 | **Save €335,585** |
+| **Total investment** | £330,545 | £45,195 | **Save £285,350** |
 | **Calendar duration** | 22 weeks | 3 weeks | **19 weeks faster** |
 | **Time to working demo** | 8–10 weeks | 5 days | **95% faster** |
 | **Person-days consumed** | 294 | 31 | **90% fewer** |
@@ -154,10 +154,10 @@ Human oversight — architect review, Asgardeo configuration, integration valida
 Every week of delayed deployment carries an opportunity cost. In a regulated financial services or telecommunications environment, that cost manifests across three dimensions:
 
 - **Regulatory exposure**: Every week operating with password-based authentication at scale is a week of non-alignment with the EBA's evolving SCA guidance and eIDAS 2.0 trajectory.
-- **Fraud loss**: Average credential compromise costs in European banking run at €47 per affected account (EBA 2024 Payment Fraud Report). At 10M customers, even a 0.01% breach rate represents €47,000 in direct loss — before regulatory investigation costs.
+- **Fraud loss**: Average credential compromise costs in European banking run at £40 per affected account (EBA 2024 Payment Fraud Report). At 10M customers, even a 0.01% breach rate represents £40,000 in direct loss — before regulatory investigation costs.
 - **Customer lifetime value**: Digital channel authentication friction drives a measurable 12–18% abandonment rate at login (Forrester CX Index 2025). Eliminating that friction directly recovers revenue.
 
-**The €335,585 saving from Model B does not require a single one of these secondary benefits to justify it. It stands on its own.**
+**The £285,350 saving from Model B does not require a single one of these secondary benefits to justify it. It stands on its own.**
 
 ---
 
@@ -365,7 +365,7 @@ Should the full agent-assisted delivery model encounter resistance from any stak
 - Code review of all agent output
 
 **Timeline**: 10–12 weeks (vs. 22 weeks pure human; vs. 3 weeks full agent)  
-**Cost**: ~€180,000–€210,000 (vs. €390K pure human; vs. €54K full agent)  
+**Cost**: ~£155,000–£181,000 (vs. £330K pure human; vs. £45K full agent)  
 **Agent contribution**: ~40–50% of production code, 100% of documentation artefacts
 
 This option requires no change to the governance or accountability model. Developers use Claude Code as they would any IDE extension — as an accelerator, not an autonomous actor.
@@ -382,7 +382,7 @@ This option requires no change to the governance or accountability model. Develo
 
 **Decision gate**: At PoC completion (week 3), the principal architect presents a quality assessment to the CTO. The production delivery model is decided with full information.
 
-**Cost**: €54,000 for the PoC. Full production delivery decision deferred.
+**Cost**: £45,195 for the PoC. Full production delivery decision deferred.
 
 This is the lowest-risk path to an informed decision.
 
@@ -393,11 +393,11 @@ This is the lowest-risk path to an informed decision.
 **Model**: One engineer builds a single module (e.g., the FIDO2 login flow) using conventional methods. A Claude Code agent builds the same module from the same specification. Both outputs are reviewed by the principal architect and Head of Security against identical criteria.
 
 **Timeline**: Two weeks for the parallel track.  
-**Cost**: ~€10,000–€12,000 (one developer + agent compute for two weeks).
+**Cost**: ~£8,600–£10,300 (one developer + agent compute for two weeks).
 
 **What this proves**: Empirically, whether agent output meets our quality and security standards — before committing to full programme delivery either way.
 
-**Recommendation**: Option M2 is preferred over M3. Option M3 delays the programme by two weeks and spends €10–12K to answer a question that the three-week PoC answers more comprehensively and more cheaply. However, if the CTO or Head of Security requires empirical validation before programme commitment, Option M3 is a reasonable and defensible investment.
+**Recommendation**: Option M2 is preferred over M3. Option M3 delays the programme by two weeks and spends £8.6K–£10.3K to answer a question that the three-week PoC answers more comprehensively and more cheaply. However, if the CTO or Head of Security requires empirical validation before programme commitment, Option M3 is a reasonable and defensible investment.
 
 ---
 
@@ -409,9 +409,9 @@ A decision today on one of three paths:
 
 | Decision | Investment | Outcome |
 |---|---|---|
-| **Full agent-assisted delivery (recommended)** | €54,000 | Production-ready FIDO2.1 platform PoC in 3 weeks |
-| **Hybrid delivery (M1)** | ~€200,000 | Same platform in 10–12 weeks |
-| **Agent PoC, decision deferred (M2)** | €54,000 | Full information for production delivery decision in 3 weeks |
+| **Full agent-assisted delivery (recommended)** | £45,195 | Production-ready FIDO2.1 platform PoC in 3 weeks |
+| **Hybrid delivery (M1)** | ~£172,000 | Same platform in 10–12 weeks |
+| **Agent PoC, decision deferred (M2)** | £45,195 | Full information for production delivery decision in 3 weeks |
 
 All three paths deliver the same strategic outcome: a production-grade FIDO2.1 biometric passkey platform for 10–15M European customers, compliant with GDPR, eIDAS, ISO27001, and OWASP MASVS L2.
 
@@ -434,7 +434,7 @@ Upon approval, the following actions commence within twenty-four hours:
 
 Our competitors are making this decision today. The question is not whether FIDO2.1 biometric authentication will become the standard for European banking and telecommunications digital channels. It will. The question is whether we lead that transition or follow it.
 
-Three weeks and €54,000 to lead. Twenty-two weeks and €390,000 to follow — but still arrive before those who have not yet started.
+Three weeks and £45,195 to lead. Twenty-two weeks and £330,545 to follow — but still arrive before those who have not yet started.
 
 **The window is open. Let us step through it.**
 
@@ -529,10 +529,10 @@ Three weeks and €54,000 to lead. Twenty-two weeks and €390,000 to follow —
 
 | | Detail |
 |---|---|
-| **Mitigation** | The investment is €54,000 — within the discretionary authority of many CTO/COO budget holders without board escalation. Option M2 (agent PoC, decision deferred) allows a €54,000 commitment today with production budget decided at week 3. |
+| **Mitigation** | The investment is £45,195 — within the discretionary authority of many CTO/COO budget holders without board escalation. Option M2 (agent PoC, decision deferred) allows a £45,195 commitment today with production budget decided at week 3. |
 | **Contingency** | Begin Asgardeo tenant provisioning and repository scaffolding (zero cost) while budget approval is in progress. Agent execution commences upon approval. |
 | **Containment** | A five-day approval delay in a three-week programme is a 33% schedule impact. This is absorbed within the programme's built-in review cycles without affecting the overall delivery date. |
-| **Residual risk** | Low — the business case is clear and the investment is modest relative to the €335,585 saving. |
+| **Residual risk** | Low — the business case is clear and the investment is modest relative to the £285,350 saving. |
 
 ---
 
