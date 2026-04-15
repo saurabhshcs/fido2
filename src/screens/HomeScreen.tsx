@@ -10,11 +10,12 @@ import {
   Alert,
 } from 'react-native';
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
-import {RootStackParamList} from '../navigation/AppNavigator';
+import {AppStackParamList} from '../navigation/AppNavigator';
+import {useAuth} from '../context/AuthContext';
 import {colors} from '../theme/colors';
 import {fontSize, radius, spacing} from '../theme/spacing';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
+type Props = NativeStackScreenProps<AppStackParamList, 'Home'>;
 
 // ---------------------------------------------------------------------------
 // Sub-components
@@ -42,9 +43,14 @@ const Tile: React.FC<TileProps> = ({icon, title, subtitle, onPress, accent = col
 // Screen
 // ---------------------------------------------------------------------------
 
-const HomeScreen: React.FC<Props> = ({navigation, route}) => {
-  const {email} = route.params;
-  const displayName = email.split('@')[0];
+const HomeScreen: React.FC<Props> = () => {
+  // Auth state comes from context — no route params needed
+  const {state, logout} = useAuth();
+
+  // Guard: navigator guarantees we are only mounted when authenticated,
+  // but during the logout dispatch → unmount window user can briefly be null.
+  if (!state.user) return null;
+  const {email, displayName, crmId} = state.user;
 
   const handleSignOut = () => {
     Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
@@ -52,16 +58,17 @@ const HomeScreen: React.FC<Props> = ({navigation, route}) => {
       {
         text: 'Sign Out',
         style: 'destructive',
-        onPress: () => navigation.replace('Login'),
+        // Logout clears context → AppNavigator switches to AuthStack automatically
+        onPress: logout,
       },
     ]);
   };
 
   const handlePasskeySetup = () =>
-    Alert.alert('Passkey Setup', 'FIDO2 passkey registration flow will launch here.');
+    Alert.alert('Passkey Setup', 'FIDO2 passkey registration flow will launch here in Phase 2.');
 
   const handlePasskeyList = () =>
-    Alert.alert('Registered Passkeys', 'Your enrolled passkeys will be listed here.');
+    Alert.alert('Registered Passkeys', 'Your enrolled passkeys will be listed here in Phase 2.');
 
   const handleSecurityLog = () =>
     Alert.alert('Security Log', 'Authentication events and audit log coming soon.');
@@ -91,6 +98,7 @@ const HomeScreen: React.FC<Props> = ({navigation, route}) => {
           <View style={styles.statusTextGroup}>
             <Text style={styles.statusTitle}>Signed in securely</Text>
             <Text style={styles.statusSub}>{email}</Text>
+            {crmId && <Text style={styles.statusSub}>ID: {crmId}</Text>}
           </View>
           <View style={styles.fidoBadge}>
             <Text style={styles.fidoBadgeText}>FIDO2</Text>
@@ -154,7 +162,7 @@ const HomeScreen: React.FC<Props> = ({navigation, route}) => {
 };
 
 // ---------------------------------------------------------------------------
-// Styles
+// Styles (unchanged from original)
 // ---------------------------------------------------------------------------
 
 const styles = StyleSheet.create({
@@ -162,8 +170,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
-
-  // Top bar
   topBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -197,15 +203,11 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontWeight: '500',
   },
-
-  // Scroll
   scroll: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
     paddingBottom: spacing.xxl,
   },
-
-  // Status card
   statusCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -251,8 +253,6 @@ const styles = StyleSheet.create({
     color: colors.primary,
     letterSpacing: 0.4,
   },
-
-  // Section label
   sectionLabel: {
     fontSize: fontSize.xs,
     fontWeight: '700',
@@ -261,8 +261,6 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     marginBottom: spacing.sm,
   },
-
-  // Tile grid
   tileGrid: {
     flexDirection: 'row',
     gap: spacing.md,
@@ -302,8 +300,6 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     lineHeight: 16,
   },
-
-  // Compliance
   complianceRow: {
     flexDirection: 'row',
     justifyContent: 'center',

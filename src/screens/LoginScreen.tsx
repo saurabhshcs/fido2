@@ -1,4 +1,4 @@
-import React, {useState, useCallback} from 'react';
+import React, {useState, useCallback, useEffect} from 'react';
 import {
   View,
   Text,
@@ -11,10 +11,9 @@ import {
   ScrollView,
   Alert,
 } from 'react-native';
-import {NativeStackScreenProps} from '@react-navigation/native-stack';
-import {RootStackParamList} from '../navigation/AppNavigator';
 import Button from '../components/Button';
 import InputField from '../components/InputField';
+import {useAuth} from '../context/AuthContext';
 import {colors} from '../theme/colors';
 import {radius, fontSize, spacing} from '../theme/spacing';
 
@@ -22,15 +21,13 @@ import {radius, fontSize, spacing} from '../theme/spacing';
 // Types
 // ---------------------------------------------------------------------------
 
-type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
-
 interface FormErrors {
   email?: string;
   password?: string;
 }
 
 // ---------------------------------------------------------------------------
-// Validation helpers
+// Validation
 // ---------------------------------------------------------------------------
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -54,15 +51,24 @@ function validate(email: string, password: string): FormErrors {
 // Component
 // ---------------------------------------------------------------------------
 
-const LoginScreen: React.FC<Props> = ({navigation}) => {
+const LoginScreen: React.FC = () => {
+  const {state, login, clearError} = useAuth();
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<FormErrors>({});
-  const [loading, setLoading] = useState(false);
-  const [biometricLoading, setBiometricLoading] = useState(false);
 
-  // Simulate biometric enrolment check — replace with react-native-passkey call
+  // Biometric enrolment check — replace with react-native-passkey in Phase 2
   const hasBiometricEnrolled = false;
+
+  // Show BFF/network errors from the auth context as an Alert
+  useEffect(() => {
+    if (state.error) {
+      Alert.alert('Sign In Failed', state.error, [
+        {text: 'OK', onPress: clearError},
+      ]);
+    }
+  }, [state.error, clearError]);
 
   // ---------------------------------------------------------------------------
   // Handlers
@@ -75,34 +81,24 @@ const LoginScreen: React.FC<Props> = ({navigation}) => {
       return;
     }
     setErrors({});
-    setLoading(true);
-    try {
-      // TODO: replace with BFF call → POST /auth/login
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      navigation.replace('Home', {email: email.trim()});
-    } catch (_err) {
-      Alert.alert('Sign In Failed', 'Please check your credentials and try again.');
-    } finally {
-      setLoading(false);
-    }
-  }, [email, password]);
+    // login() dispatches LOGIN_SUCCESS (→ navigator switches to AppStack)
+    // or LOGIN_FAIL (→ state.error set → useEffect below shows Alert). Never throws.
+    await login(email.trim(), password);
+  }, [email, password, login]);
 
   const handleBiometricLogin = useCallback(async () => {
-    setBiometricLoading(true);
-    try {
-      // TODO: replace with react-native-passkey assertion → BFF /auth/fido2/assert
-      await new Promise(resolve => setTimeout(resolve, 1200));
-      Alert.alert('Success', 'Biometric authentication successful.');
-    } catch (_err) {
-      Alert.alert('Biometric Failed', 'Please try again or use your email and password.');
-    } finally {
-      setBiometricLoading(false);
-    }
+    // TODO: Phase 2 — replace with react-native-passkey assertion → BFF /auth/fido2/assert
+    Alert.alert(
+      'Passkey Coming Soon',
+      'FIDO2 biometric login will be enabled in Phase 2.',
+    );
   }, []);
 
   const handleForgotPassword = () => {
     Alert.alert('Reset Password', 'A reset link will be sent to your email address.');
   };
+
+  const isLoading = state.status === 'loading';
 
   // ---------------------------------------------------------------------------
   // Render
@@ -141,7 +137,6 @@ const LoginScreen: React.FC<Props> = ({navigation}) => {
                 <Button
                   label="Use Fingerprint / Face ID"
                   onPress={handleBiometricLogin}
-                  loading={biometricLoading}
                   style={styles.biometricBtn}
                 />
                 <View style={styles.dividerRow}>
@@ -159,12 +154,13 @@ const LoginScreen: React.FC<Props> = ({navigation}) => {
               onChangeText={text => {
                 setEmail(text);
                 if (errors.email) setErrors(e => ({...e, email: undefined}));
+                if (state.error) clearError();
               }}
               placeholder="you@example.com"
               keyboardType="email-address"
               returnKeyType="next"
               error={errors.email}
-              editable={!loading}
+              editable={!isLoading}
             />
 
             {/* Password field */}
@@ -174,6 +170,7 @@ const LoginScreen: React.FC<Props> = ({navigation}) => {
               onChangeText={text => {
                 setPassword(text);
                 if (errors.password) setErrors(e => ({...e, password: undefined}));
+                if (state.error) clearError();
               }}
               placeholder="••••••••"
               secureTextEntry
@@ -181,7 +178,7 @@ const LoginScreen: React.FC<Props> = ({navigation}) => {
               returnKeyType="done"
               onSubmitEditing={handleEmailLogin}
               error={errors.password}
-              editable={!loading}
+              editable={!isLoading}
             />
 
             {/* Forgot password */}
@@ -196,8 +193,7 @@ const LoginScreen: React.FC<Props> = ({navigation}) => {
             <Button
               label="Sign In"
               onPress={handleEmailLogin}
-              loading={loading}
-              disabled={biometricLoading}
+              loading={isLoading}
               style={styles.signInBtn}
             />
 
@@ -213,8 +209,7 @@ const LoginScreen: React.FC<Props> = ({navigation}) => {
                   label="Set Up Biometric Passkey"
                   onPress={handleBiometricLogin}
                   variant="outline"
-                  loading={biometricLoading}
-                  disabled={loading}
+                  disabled={isLoading}
                 />
               </>
             )}
@@ -258,8 +253,6 @@ const styles = StyleSheet.create({
     paddingTop: spacing.xl,
     paddingBottom: spacing.xxl,
   },
-
-  // Header
   header: {
     alignItems: 'center',
     marginBottom: spacing.xl,
@@ -295,8 +288,6 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginTop: 4,
   },
-
-  // Card
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.xl,
@@ -320,13 +311,9 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
     lineHeight: 20,
   },
-
-  // Biometric
   biometricBtn: {
     marginBottom: spacing.md,
   },
-
-  // Divider
   dividerRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -342,8 +329,6 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginHorizontal: spacing.sm,
   },
-
-  // Forgot
   forgotBtn: {
     alignSelf: 'flex-end',
     marginBottom: spacing.md,
@@ -354,13 +339,9 @@ const styles = StyleSheet.create({
     color: colors.primary,
     fontWeight: '500',
   },
-
-  // Sign In
   signInBtn: {
     marginBottom: spacing.xs,
   },
-
-  // Security badges
   badgeRow: {
     flexDirection: 'row',
     justifyContent: 'center',
@@ -379,8 +360,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     letterSpacing: 0.3,
   },
-
-  // Footer
   footer: {
     textAlign: 'center',
     fontSize: fontSize.xs,
