@@ -1,0 +1,51 @@
+# Node & Package Management
+node_modules/
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+.pnpm-store/
+
+# Expo Framework
+.expo/
+.expo-shared/
+dist/
+build/
+
+# Native Builds
+ios/Pods/
+ios/build/
+android/app/build/
+android/.gradle/
+android/app/.gradle/
+
+# React Native Cache
+node_modules/.cache/
+.react-native-cache/
+
+# IDE & Dev Tools
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+*.iml
+
+# Gradle & Build Tools
+*.gradle
+*.properties
+local.properties
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+.env.production.local
+
+# Logs
+*.log
+npm-debug.log*
+yarn-error.log*
+gradle-debug.log*
+
+# Terraform
+terraform.tfstate*

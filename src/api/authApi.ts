@@ -16,9 +16,12 @@
  *   Android emulator   → 10.0.2.2 routes to the host machine (no adb reverse needed)
  *   Physical Android   → run `adb reverse tcp:3001 tcp:3001`, then use localhost:3001
  *   iOS Simulator      → localhost resolves to the host machine directly
+ *   iOS Physical       → requires custom setup (localhost with reverseproxy or ngrok)
  */
 
-const BFF_BASE_URL = __DEV__ ? 'http://10.0.2.2:3001' : 'https://YOUR_PROD_BFF_URL';
+// For physical Android device, use localhost after `adb reverse tcp:3001 tcp:3001`
+// For Android emulator, both 10.0.2.2:3001 and localhost:3001 work with adb reverse
+const BFF_BASE_URL = __DEV__ ? 'http://localhost:3001' : 'https://YOUR_PROD_BFF_URL';
 
 export class ApiError extends Error {
   constructor(
@@ -67,6 +70,73 @@ export interface AuthProfile {
   email: string;
   displayName: string;
   crmId: string | null;
+}
+
+export interface Authenticator {
+  authenticatorId: string;
+  displayName?: string;
+  requiredParams?: string[];
+  idp?: string;
+}
+
+export interface InitiateFlowResponse {
+  flowId: string;
+  authenticators: Authenticator[];
+}
+
+interface InitiateResponse {
+  success: boolean;
+  data: {
+    flowId: string;
+    authenticators: Authenticator[];
+  };
+}
+
+interface SubmitResponse {
+  success: boolean;
+  data: {
+    sub: string;
+    email: string;
+    displayName: string;
+    crmId: string | null;
+  };
+}
+
+/**
+ * Step 1 of app-native flow: POST /auth/initiate
+ * Initiates the Asgardeo PKCE flow with email (login_hint).
+ * Returns flowId and available authenticators for the next step.
+ * PKCE verifier is stored server-side and never exposed to client.
+ */
+export async function initiateAuthFlow(email: string): Promise<InitiateFlowResponse> {
+  const response = await request<InitiateResponse>('/auth/initiate', {
+    method: 'POST',
+    body: JSON.stringify({email}),
+  });
+  return {
+    flowId: response.data.flowId,
+    authenticators: response.data.authenticators,
+  };
+}
+
+/**
+ * Step 2 of app-native flow: POST /auth/submit
+ * Submits credentials to complete the flow and obtain tokens.
+ * Returns user profile on success (email, displayName, crmId).
+ */
+export async function submitCredentialsToFlow(
+  email: string,
+  password: string,
+): Promise<{email: string; displayName: string; crmId: string | null}> {
+  const response = await request<SubmitResponse>('/auth/submit', {
+    method: 'POST',
+    body: JSON.stringify({email, password}),
+  });
+  return {
+    email: response.data.email,
+    displayName: response.data.displayName,
+    crmId: response.data.crmId,
+  };
 }
 
 /** POST /auth/login — submits email + password, receives session cookie + profile. */
