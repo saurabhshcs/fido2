@@ -137,3 +137,38 @@ dist
 # Vite logs files
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+
+# Claude Code — local config, project settings, plugin cache, session data
+.claude/
+docs/superpowers/
+
+# ──── Android ────────────────────────────────────────────────
+# Gradle build output & caches
+android/build/
+android/app/build/
+android/app/.cxx/
+android/.gradle/
+android/.idea/
+android/captures/
+
+# Machine-specific SDK path (developer sets their own in local.properties)
+android/local.properties
+
+# APK / AAB binaries — never commit these to source control
+*.apk
+*.aab
+
+# Proguard mapping (generated per build)
+android/app/proguard-dict.txt
+
+# ──── iOS ─────────────────────────────────────────────────────
+ios/build/
+ios/Pods/
+ios/*.xcworkspace/xcuserdata
+ios/*.xcodeproj/xcuserdata
+ios/.xcode.env.local
+
+# ──── React Native Metro ──────────────────────────────────────
+.metro-health-check*
+android/app/src/main/assets/index.android.bundle
+android/app/src/main/assets/index.android.bundle.map
