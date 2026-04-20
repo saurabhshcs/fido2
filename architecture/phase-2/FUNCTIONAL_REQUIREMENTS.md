@@ -9,37 +9,43 @@ Phase 2 introduces passwordless biometric authentication (fingerprint, FaceID) u
 ## Key Requirements
 
 ### FR-P2-001: Device Attestation & Enrollment
-**Priority:** SHALL (must have)
+**Priority:** SHALL (must have)  
+**ADR References:** ADR-004 (react-native-passkey library), ADR-005 (Asgardeo FIDO2.1 Direct API)
 
-Users SHALL be able to register biometric credentials on their device. First-time login flow SHALL offer biometric enrollment. System SHALL:
-- Generate public/private key pair on device (hardware-backed if available)
-- Collect attestation data from platform
-- Submit attestation to Asgardeo for verification
-- Store credential in Asgardeo credential database
-- Return credential ID to mobile app for future assertions
+Users SHALL be able to register biometric credentials on their device. First-time login flow SHALL offer biometric enrollment. The `auth.fido2.enabled` feature flag SHALL be true before this flow is presented. System SHALL:
+- Call `react-native-passkey` `register()` with options from `GET /auth/fido2/start-registration`
+- Generate public/private key pair on device hardware (iOS Secure Enclave, Android StrongBox)
+- Collect attestation data from platform (`attestationObject`, `clientDataJSON`)
+- Submit attestation response to BFF via `POST /auth/fido2/finish-registration`
+- BFF forwards to Asgardeo `POST /api/users/v2/me/webauthn/finish-registration` for attestation verification
+- Store credential in Asgardeo credential database; return `credentialId` to BFF
+- Session elevated to `trustTier: 2` upon successful enrollment
 
 **Acceptance Criteria:**
-- Attestation successful on iOS (Secure Enclave) and Android (StrongBox / TEE)
-- Asgardeo attestation verification passes
-- Credential stored and retrievable by credential ID
-- User prompted with clear biometric consent flow
+- Attestation successful on iOS 16+ (Secure Enclave) and Android API 28+ (StrongBox / TEE)
+- Asgardeo attestation verification passes; formats: `packed` (Android), `none` (iOS anonymous)
+- Credential stored and retrievable by `credentialId`
+- User presented with native platform biometric consent prompt (no custom UI needed)
+- `auth.fido2.enabled = false` hides enrollment prompt entirely
 
 ---
 
 ### FR-P2-002: Biometric Authentication (Assertion)
-**Priority:** SHALL (must have)
+**Priority:** SHALL (must have)  
+**ADR References:** ADR-004 (react-native-passkey), ADR-005 (Asgardeo FIDO2.1 Direct API), ADR-006 (Session Duration)
 
 Users with enrolled credentials SHALL authenticate using biometric (fingerprint/FaceID) instead of password. System SHALL:
-- Generate assertion challenge on server
-- Request biometric from user (native platform prompt)
-- Collect assertion response from device
-- Submit assertion to Asgardeo for verification
-- Establish session on successful verification
+- Call `GET /auth/fido2/start-assertion` to obtain challenge + `allowCredentials` list
+- Call `react-native-passkey` `authenticate()` to trigger native biometric prompt
+- Submit assertion response to `POST /auth/fido2/finish-assertion`
+- BFF verifies signature via Asgardeo `POST /api/users/v2/me/webauthn/finish-assertion`
+- BFF validates signCount > stored signCount (cloning detection)
+- Establish session with `trustTier: 2`, duration = min(90 days, `SESSION_DURATION_DAYS`)
 
 **Acceptance Criteria:**
-- Biometric prompt appears (native OS fingerprint/FaceID)
-- Assertion submitted and verified server-side
-- Session established on success
+- Native OS biometric prompt displayed (no custom UI)
+- Assertion verified server-side via Asgardeo
+- Session established with `trustTier: 2` (90-day maximum)
 - User navigates to HomeScreen
 - Latency: < 2 seconds (95th percentile)
 - Success rate: > 95% in field testing
@@ -64,20 +70,23 @@ Users SHALL be able to view, rename, and delete credentials across devices. Syst
 ---
 
 ### FR-P2-004: Session Duration Configuration
-**Priority:** SHALL (must have)
+**Priority:** SHALL (must have)  
+**ADR References:** ADR-006 (Configurable Session Duration)
 
-Sessions SHALL be configurable from 15 to 90 days. System SHALL:
-- Accept `SESSION_DURATION_DAYS` environment variable (default: 15, max: 90)
-- Validate at BFF startup (reject invalid values)
-- Apply configured duration to session cookie `maxAge`
-- Log configured duration on startup
-- Enforce absolute maximum of 90 days
+Sessions SHALL be configurable from 1 to 90 days. System SHALL:
+- Accept `SESSION_DURATION_DAYS` environment variable (default: 15, minimum: 1, maximum: 90)
+- Validate and clamp at BFF startup: `Math.max(1, Math.min(parsed, 90))`
+- Warn on startup if `SESSION_DURATION_DAYS` > 30 (GDPR risk — DPA approval required)
+- Apply duration to session cookie `maxAge` (PKCE sessions: configured value; FIDO2: min(config, 90))
+- Log configured duration on startup: `[AUTH] Session duration: {N} days`
+- Enforce absolute maximum of 90 days (FIDO2 hardware warranty period)
 
 **Acceptance Criteria:**
-- Config validated on BFF startup
-- Session duration applies correctly (verify via cookie inspection)
-- Session expires after configured duration
-- Sliding window renewal on activity (optional: Phase 2 baseline, standard in 2B)
+- Config clamped at startup (below 1 or above 90 → clamp with warning log)
+- `SESSION_DURATION_DAYS=1` → session cookie expires in 86,400 seconds
+- `SESSION_DURATION_DAYS=200` → clamped to 90 days (warning logged)
+- FIDO2 session (trustTier: 2) receives min(config, 90) regardless of config value
+- Session expires after configured duration (verified via cookie inspection)
 
 ---
 
@@ -119,70 +128,112 @@ System SHALL be FIDO2.1-compliant and verified by third-party auditor. Complianc
 
 ---
 
+### FR-P2-007: FIDO2 Feature Flag Gating
+**Priority:** SHALL (must have)  
+**ADR References:** ADR-004 (Feature Flag Guard), FEATURE_FLAG_STRATEGY.md (auth.fido2.enabled)
+
+The system SHALL gate all FIDO2 biometric functionality behind the `auth.fido2.enabled` feature flag. System SHALL:
+- Evaluate `auth.fido2.enabled` at BFF middleware level before any FIDO2 route handler
+- Return HTTP 403 `FIDO2_DISABLED` when flag is false and a FIDO2 endpoint is called
+- Mobile app SHALL check `auth.fido2.enabled` before displaying biometric enrollment prompt
+- Flag defaults to `false`; activated per country/segment via FEATURE_FLAG_STRATEGY.md
+
+**Acceptance Criteria:**
+- `auth.fido2.enabled = false` → `GET /auth/fido2/start-registration` returns 403 FIDO2_DISABLED
+- `auth.fido2.enabled = false` → biometric enrollment prompt is not shown in mobile app
+- `auth.fido2.enabled = true` → all FIDO2 routes accessible to authenticated users
+- Flag change requires no deployment (runtime evaluation)
+
+---
+
+### FR-P2-008: Credential Cloning Detection (signCount Validation)
+**Priority:** SHALL (must have)  
+**ADR References:** ADR-004 (Counter Validation), ADR-005 (Assertion Verification)
+
+The BFF SHALL detect credential cloning attacks by validating the FIDO2 assertion `signCount`. System SHALL:
+- Store `signCount` per user per credential in session after each successful assertion
+- On each assertion: reject if `assertionResponse.signCount ≤ storedSignCount`
+- Rejection action: return HTTP 401 `COUNTER_MISMATCH`, invalidate current session, log security alert
+- Enforce even when Asgardeo returns `signCount = 0` (attestation-level bypass attempt)
+
+**Acceptance Criteria:**
+- First assertion (signCount=1) with stored=0 → accepted
+- Second assertion (signCount=2) with stored=1 → accepted
+- Replayed assertion (signCount=1) with stored=2 → rejected, HTTP 401 COUNTER_MISMATCH
+- Security alert logged: `[SECURITY] FIDO2 counter mismatch: possible credential cloning`
+- User forced to re-authenticate with PKCE password after counter mismatch
+
+---
+
 ## API Endpoints (Phase 2 New)
 
-### POST /auth/fido2/register/challenge
-Get attestation challenge for device enrollment
+**Note on naming convention:** BFF endpoints use `start-*/finish-*` to mirror WebAuthn ceremony language and align with ADR-002 BFF route definitions.
 
-**Request:** `{ email: string }`  
-**Response:** `{ challenge: string, timeout: number, attestation: "direct"|"indirect" }`
+### GET /auth/fido2/start-registration
+Get attestation options (challenge) for device enrollment. Requires authenticated PKCE session.
 
----
-
-### POST /auth/fido2/register/complete
-Complete device enrollment with attestation response
-
-**Request:** `{ email, attestationResponse }`  
-**Response:** `{ credentialId: string, credentialPublicKey: string }`
+**Response:** `PublicKeyCredentialCreationOptions` — `{ challenge, rp, user, pubKeyCredParams, timeout, attestation }`
 
 ---
 
-### POST /auth/fido2/assert/challenge
-Get assertion challenge for biometric authentication
+### POST /auth/fido2/finish-registration
+Complete device enrollment with attestation response from `react-native-passkey register()`.
 
-**Request:** `{ email: string }`  
-**Response:** `{ challenge: string, timeout: number, allowCredentials: [...] }`
+**Request:** `{ attestationObject: string, clientDataJSON: string, id: string, rawId: string }`  
+**Response:** `{ credentialId: string, signCount: number, message: string }`
 
 ---
 
-### POST /auth/fido2/assert/complete
-Complete biometric authentication with assertion response
+### GET /auth/fido2/start-assertion
+Get assertion options (challenge) for biometric authentication. Does NOT require prior session.
 
-**Request:** `{ email, assertionResponse }`  
-**Response:** `{ user: { sub, email, displayName, crmId }, sessionDuration: number }`
+**Request (query):** `email=user@example.com`  
+**Response:** `PublicKeyCredentialRequestOptions` — `{ challenge, rpId, allowCredentials, timeout, userVerification }`
+
+---
+
+### POST /auth/fido2/finish-assertion
+Complete biometric authentication with assertion response from `react-native-passkey authenticate()`.
+
+**Request:** `{ id, rawId, response: { clientDataJSON, authenticatorData, signature, userHandle } }`  
+**Response:** `{ user: { sub, email, displayName, crmId }, trustTier: 2, sessionDuration: number }`
 
 ---
 
 ### GET /auth/fido2/credentials
-List enrolled credentials for authenticated user
+List enrolled credentials for authenticated user (requires session).
 
-**Response:** `{ credentials: [{ id, name, deviceInfo, enrolledAt, lastUsed }] }`
+**Response:** `{ credentials: [{ id, name, deviceInfo, enrolledAt, lastUsed, signCount }] }`
 
 ---
 
 ### DELETE /auth/fido2/credentials/:id
-Remove a credential
+Remove a credential from Asgardeo (requires session).
 
-**Response:** `{ success: true }`
+**Response:** HTTP 204 No Content
 
 ---
 
 ## Test Scenarios
 
-**TC-P2-001:** Happy path: email → biometric enrollment → confirm → attestation verified → credential stored
+**TC-P2-001:** Happy path: PKCE login → `auth.fido2.enabled=true` → enrollment prompt → `GET /start-registration` → `register()` → `POST /finish-registration` → credential stored → trustTier=2
 
-**TC-P2-002:** Happy path: email → biometric authentication → assertion verified → session established
+**TC-P2-002:** Happy path: `GET /start-assertion` → `authenticate()` → `POST /finish-assertion` → signCount validated → session established (trustTier=2, 90-day)
 
 **TC-P2-003:** New device detected → MFA triggered → user completes OTP → session established
 
-**TC-P2-004:** List credentials → rename credential → delete credential → verify deletio works
+**TC-P2-004:** List credentials → rename credential → delete credential → deleted credential rejected on next assertion (401 CREDENTIAL_NOT_FOUND)
 
-**TC-P2-005:** Session duration 15d → configure to 30d → verify session expires correctly
+**TC-P2-005:** `SESSION_DURATION_DAYS=1` → FIDO2 session cookie expires in 86,400 seconds; `SESSION_DURATION_DAYS=200` → clamped to 90 days
 
 **TC-P2-006:** Biometric success rate > 95% (field test with 50+ users)
 
+**TC-P2-007:** `auth.fido2.enabled=false` → `GET /auth/fido2/start-registration` returns 403 FIDO2_DISABLED; enrollment prompt hidden in app
+
+**TC-P2-008:** signCount replay: stored=5, assertion signCount=3 → rejected with 401 COUNTER_MISMATCH; session invalidated
+
 ---
 
-**Document Version:** 1.0  
-**Last Updated:** 2026-04-19  
-**Status:** Phase 2 Planning
+**Document Version:** 1.1  
+**Last Updated:** 2026-04-20  
+**Status:** Phase 2 Planning; updated with FR-P2-007 (feature flag gating), FR-P2-008 (cloning detection), standardised endpoint naming (ADR-002), ADR-004/005/006 cross-references

@@ -119,12 +119,14 @@ Then:  Response 204 No Content
        Next GET /auth/session returns 401
 ```
 
-**TC-P1-028: Session Timeout (8 hours)**
+**TC-P1-028: Session Timeout (8 hours — Phase 1 fixed)**
 ```
 Given: Session created at time T
 When:  Session maxAge (8 hours) passes
 Then:  Next GET /auth/session returns 401 SESSION_EXPIRED
 ```
+
+**Phase 2 Note:** Session timeout testing SHALL use `SESSION_DURATION_DAYS=1` (1 day) for accelerated expiry testing. FIDO2 biometric sessions SHALL be tested with the 90-day cap enforced regardless of configuration. See ADR-006 for bounds enforcement.
 
 **TC-P1-029: PKCE Verifier Never Exposed**
 ```
@@ -265,6 +267,14 @@ Then:  Response body does NOT contain "access_token"
 - [ ] Cross-site request forgery (CSRF) prevented via SameSite cookies
 - [ ] Email validation accepts only valid formats
 - [ ] Email mismatch detected and logged
+- [ ] TLS 1.3+ enforced on all BFF → Asgardeo calls (verify via Wireshark / mTLS inspection)
+
+**Phase 2 Security Testing Additions (FIDO2):**
+- [ ] `auth.fido2.enabled` feature flag disables all FIDO2 routes when false
+- [ ] signCount monotonically increases; assertion rejected if signCount ≤ stored value (COUNTER_MISMATCH)
+- [ ] FIDO2 challenge expires after 5 minutes (CHALLENGE_EXPIRED returned on re-use)
+- [ ] trustTier=2 session receives maximum 90-day duration even if `SESSION_DURATION_DAYS` > 90
+- [ ] Asgardeo attestation verification rejects malformed `attestationObject`
 
 **Tools:**
 - Burp Suite (HTTP interception)
@@ -370,6 +380,6 @@ eyJzdWIiOiI1NTBlODQwMC1lMjliLTQxZDQtYTcxNi00NDY2NTU0NDAwMDAiLCJlbWFpbCI6InVzZXJA
 
 ---
 
-**Document Version:** 1.0  
-**Last Updated:** 2026-04-19  
-**Status:** Complete (Phase 1 delivered)
+**Document Version:** 1.1  
+**Last Updated:** 2026-04-20  
+**Status:** Complete (Phase 1 delivered); Phase 2 FIDO2 security test checklist added

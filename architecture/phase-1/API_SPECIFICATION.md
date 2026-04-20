@@ -132,6 +132,8 @@ Set-Cookie: connect.sid=<new-session-id>; HttpOnly; Secure; SameSite=Strict; Max
 Set-Cookie: id_token=<jwt>; HttpOnly; Secure; SameSite=Strict; Max-Age=28800
 ```
 
+**Phase 2 Note:** `Max-Age` becomes `SESSION_DURATION_DAYS × 86400` (default 15 days = 1,296,000 seconds). Cookie name changes to `asg-session` in Phase 2 to avoid fingerprinting via the default `connect.sid` name. See ADR-003 and ADR-006.
+
 **Response (Error: 401 Invalid Credentials)**
 ```json
 {
@@ -347,6 +349,7 @@ The following HTTP security headers are applied to all responses:
 - 5 failed attempts per 15 minutes per email
 - Returns HTTP 429 (Too Many Requests) when limit exceeded
 - Response includes `Retry-After` header
+- Rate limiting applies to both PKCE endpoints (`/auth/initiate`, `/auth/submit`) and FIDO2 endpoints (`/auth/fido2/finish-assertion`) — see FR-2A-001
 
 ---
 
@@ -423,6 +426,6 @@ Response:
 
 ---
 
-**Document Version:** 1.0  
-**Last Updated:** 2026-04-19  
-**Status:** Complete (Phase 1 delivered)
+**Document Version:** 1.1  
+**Last Updated:** 2026-04-20  
+**Status:** Complete (Phase 1 delivered); updated with Phase 2 session cookie notes (ADR-003, ADR-006)

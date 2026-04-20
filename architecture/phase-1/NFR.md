@@ -73,7 +73,9 @@ All authentication cookies (`connect.sid`, `id_token`) SHALL be configured with:
 - **HttpOnly: true** (prevent JavaScript access)
 - **Secure: true** (production) / **false** (development)
 - **SameSite: strict** (production) / **lax** (development)
-- **MaxAge: 28,800,000 ms** (8 hours)
+- **MaxAge: 28,800,000 ms** (8 hours — Phase 1 fixed duration)
+
+**Phase 2 Note:** MaxAge SHALL be derived from `SESSION_DURATION_DAYS` environment variable (default 15 days, maximum 90 days). FIDO2 biometric sessions (trustTier: 2) are bounded at 90 days regardless of configuration. Cookie name changes to `asg-session` in Phase 2. See ADR-006.
 
 These configurations SHALL be verified through HTTP response header inspection before Phase 1 go-live.
 
@@ -111,7 +113,9 @@ User email addresses appearing in application logs SHALL be obfuscated to the fo
 ### NFR-P1-009: Session Timeout Enforcement
 **Status:** SHALL (mandatory)  
 **SMART Definition:**  
-Sessions SHALL automatically expire **8 hours after creation** (via `maxAge: 28,800,000 ms`). Sessions that exceed the 8-hour limit SHALL be deleted, and the next API call (e.g., `GET /auth/session`) SHALL return HTTP **401 SESSION_EXPIRED**. Session timeout enforcement SHALL be verified through automated tests.
+Sessions SHALL automatically expire **8 hours after creation** (Phase 1 fixed duration, via `maxAge: 28,800,000 ms`). Sessions that exceed this limit SHALL be deleted, and the next API call (e.g., `GET /auth/session`) SHALL return HTTP **401 SESSION_EXPIRED**. Session timeout enforcement SHALL be verified through automated tests.
+
+**Phase 2 Note:** Session duration becomes configurable via `SESSION_DURATION_DAYS` (default 15 days, range 1–90 days). FIDO2 biometric sessions cap at 90 days. Automated tests SHOULD use short durations (e.g., 1 day) to accelerate expiry validation. See ADR-006.
 
 **Measurement:**
 - Method: Automated test: create session, wait 8h (simulated clock), verify 401
@@ -155,9 +159,12 @@ The BFF and mobile app SHALL comply with GDPR Article 5 (Data Protection Princip
 - **Lawfulness**: Process data only with user consent (explicit email + password entry)
 - **Purpose limitation**: Data (email, displayName, crmId) used only for authentication
 - **Data minimisation**: Collect minimum necessary fields
-- **Integrity & confidentiality**: Secure transport (HTTPS), encryption at rest (session store), HttpOnly cookies
+- **Integrity & confidentiality**: Secure transport (HTTPS/TLS 1.3+), encryption at rest (session store), HttpOnly cookies
+- **Storage limitation** (Article 5(1)(e)): Sessions expire automatically after `SESSION_DURATION_DAYS`; no data retained beyond configured duration
 
 A Data Processing Agreement with WSO2 Asgardeo SHALL be signed before Phase 1 production release.
+
+**Phase 2 Note:** Operators SHALL document chosen session duration in the DPA update. Longer durations (30–90 days) require explicit DPA approval or a GDPR risk assessment. See ADR-006 GDPR Alignment section for per-country guidance (Denmark, Germany, UK).
 
 **Measurement:**
 - Method: Compliance audit with Legal/DPO team
@@ -222,7 +229,7 @@ Critical code paths (PKCE flow, session management, token exchange) SHALL includ
 
 **Measurement:**
 - Method: Code review, check for comments on critical sections
-- Test: At least 3 ADRs written covering Phase 1 architecture
+- Test: At least 6 ADRs written covering Phase 1 and Phase 2 architecture (ADR-001 through ADR-006)
 - Monitoring: Documentation coverage metrics
 
 ---
@@ -350,6 +357,6 @@ E2E tests (automated mobile app testing) SHALL cover:
 
 ---
 
-**Document Version:** 1.0  
-**Last Updated:** 2026-04-19  
-**Status:** Complete (Phase 1 delivered)
+**Document Version:** 1.1  
+**Last Updated:** 2026-04-20  
+**Status:** Complete (Phase 1 delivered); updated to align with ADR-006 (session duration) and GDPR guidance

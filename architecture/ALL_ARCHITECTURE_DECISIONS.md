@@ -63,67 +63,84 @@ Phase 1 uses in-memory store for instant development. Phase 2A migrates to Redis
 ---
 
 ## ADR-004: WebAuthn Library Selection (Phase 2)
-**Status:** Pending Approval | **Date:** 2026-04-19
+**Status:** Accepted | **Date:** 2026-04-19 | **File:** [phase-2/adr/ADR-004-webauthn-library.md](phase-2/adr/ADR-004-webauthn-library.md)
 
 ### Decision
-Use react-native-passkey library for FIDO2.1 biometric authentication.
+Use `react-native-passkey` library (v1.x+) for FIDO2.1 biometric authentication. Feature flag `auth.fido2.enabled` gates all FIDO2 API calls.
 
 ### Options Evaluated
-1. **react-native-passkey** (selected) — FIDO2.1 audited, active maintenance, platform support
-2. **Custom Expo implementation** — more control but higher development risk
-3. **Asgardeo SDK + WebAuthn adapter** — potential vendor lock-in
+1. **react-native-passkey** (selected) — FIDO2.1 Level 2 audited, active maintenance, platform support
+2. **Custom Expo native module** — more control but high development risk, security audit burden
+3. **Asgardeo SDK + WebAuthn adapter** — vendor lock-in, may lag FIDO2.1 spec
 
 ### Rationale
-- Library is FIDO2.1 compliant (audited)
-- Platform-native biometric prompts (iOS Secure Enclave, Android StrongBox)
-- Active maintenance, community support
-- Reduces complexity vs custom implementation
+- Library is FIDO2.1 Level 2 compliant (independently audited)
+- Uses platform-native credential managers: iOS Secure Enclave + Passkey Manager (iOS 16+), Android Credential Manager + StrongBox (API 28+)
+- Active maintenance, thousands of production apps
+- Reduces attack surface vs custom WebAuthn implementation
+- Counter validation (signCount) prevents credential cloning
 
 ### Consequences
-- ✅ FIDO2.1 compliance verified
-- ✅ Lower development risk
-- ✅ Native biometric UX
-- ❌ External dependency (maintenance risk)
+- ✅ FIDO2.1 compliance verified, reduces regulatory risk
+- ✅ Native biometric UX (platform prompts)
+- ✅ Hardware-backed private keys (never leave Secure Enclave/StrongBox)
+- ❌ External dependency (breaking changes risk)
 
 ---
 
-## ADR-005: Asgardeo-Managed Credentials (Phase 2)
-**Status:** Pending Approval | **Date:** 2026-04-19
+## ADR-005: Asgardeo FIDO2.1 Direct API (Phase 2)
+**Status:** Accepted | **Date:** 2026-04-19 | **File:** [phase-2/adr/ADR-005-asgardeo-fido2-direct-api.md](phase-2/adr/ADR-005-asgardeo-fido2-direct-api.md)
 
 ### Decision
-Store FIDO2.1 credentials in Asgardeo credential database (managed service) rather than custom FIDO2 server.
+Use Asgardeo FIDO2.1 REST API directly (not Asgardeo SDK) for credential registration and assertion verification.
+
+### Asgardeo FIDO2 Endpoints
+| Action | Endpoint |
+|--------|----------|
+| Enrollment challenge | `POST /api/users/v2/me/webauthn/start-registration` |
+| Store credential | `POST /api/users/v2/me/webauthn/finish-registration` |
+| Assertion challenge | `POST /api/users/v2/me/webauthn/start-assertion` |
+| Verify assertion | `POST /api/users/v2/me/webauthn/finish-assertion` |
+
+All calls: TLS 1.3+, `Authorization: Bearer {access_token}`, `Content-Type: application/json`.
 
 ### Rationale
-- Eliminates need for custom FIDO2 credential server infrastructure
-- Asgardeo attestation verification built-in
-- Asgardeo handles credential lifecycle
-- Reduces operational complexity and development effort
+- No SDK version dependency; full control of request/response
+- Future-proof: direct API calls unaffected by SDK breaking changes
+- Attestation format support: `packed` (Android SafetyNet/Play Integrity), `none` (iOS anonymous)
+- BFF owns counter validation (signCount) independently of SDK
 
 ### Consequences
-- ✅ Operational simplicity (managed service)
-- ✅ Attestation verification handled by Asgardeo
-- ❌ Vendor dependency on Asgardeo
-- ❌ Limited credential customization options
+- ✅ No SDK version lock-in
+- ✅ Full control of error handling and retries
+- ❌ Asgardeo API version management is manual (monitor API changelog)
 
 ---
 
-## ADR-006: Session Duration Policy (Phase 2)
-**Status:** Pending Approval | **Date:** 2026-04-19
+## ADR-006: Configurable Session Duration (15–90 Days) (Phase 2)
+**Status:** Accepted | **Date:** 2026-04-19 | **File:** [phase-2/adr/ADR-006-session-duration.md](phase-2/adr/ADR-006-session-duration.md)
 
 ### Decision
-Sessions configurable from 15 to 90 days (default 15 days) via `SESSION_DURATION_DAYS` environment variable.
+Session duration configurable via `SESSION_DURATION_DAYS` environment variable (default: 15, range: 1–90 days). FIDO2 biometric sessions (trustTier: 2) capped at 90 days regardless of configuration.
 
 ### Rationale
-- **15-day default:** Balances UX (reduces re-auth friction) with security (session window)
-- **90-day maximum:** Absolute cap prevents unbounded sessions
-- **Configurable:** Supports different risk profiles per deployment
-- **Environment-driven:** No code changes required
+- **15-day default:** Balances UX (reduces re-auth friction) with security (GDPR Article 5(1)(e) storage limitation)
+- **1-day minimum:** Prevents unboundedly short sessions (re-auth friction > security benefit below 1 day)
+- **90-day maximum:** FIDO2 hardware warranty period; absolute cap prevents compliance exposure
+- **Environment-driven:** No code changes required for regulatory adjustments per country
+- **GDPR:** Operators must document chosen duration in DPA; durations > 30 days require explicit DPA approval
+
+### Bounds Enforcement
+```typescript
+const clamped = Math.max(1, Math.min(parseInt(env || '15'), 90));
+const durationMs = clamped * 86400000;
+```
 
 ### Consequences
-- ✅ Flexible deployment options
-- ✅ Operational control
-- ❌ Longer sessions = extended attack window if token stolen
-- ✅ Mitigated by Phase 2A device binding
+- ✅ Regulatory flexibility per deployment (Denmark 7d, Germany 30d, UK 15d)
+- ✅ QA can use `SESSION_DURATION_DAYS=1` for fast expiry testing
+- ✅ GDPR alignment documented
+- ❌ Operator misconfiguration risk (mitigated by startup validation + GDPR warning log)
 
 ---
 
@@ -258,23 +275,23 @@ All tokens bound to device via DPoP (Demonstrator of Possession). Client generat
 
 ## Summary Table
 
-| ADR | Phase | Status | Title |
-|-----|-------|--------|-------|
-| 001 | 1 | ✅ Accepted | App-Native PKCE Flow |
-| 002 | 1 | ✅ Accepted | Backend-for-Frontend Pattern |
-| 003 | 1 | ✅ Accepted | In-Memory → Redis Session Store |
-| 004 | 2 | 🟡 Pending | WebAuthn Library Selection |
-| 005 | 2 | 🟡 Pending | Asgardeo-Managed Credentials |
-| 006 | 2 | 🟡 Pending | Session Duration Policy (15–90d) |
-| 007 | 2A | 🟡 Pending | Redis as Rate-Limiting Store |
-| 008 | 2A | 🟡 Pending | Immutable Audit Logging |
-| 009 | 2A | 🟡 Pending | Device Fingerprinting Approach |
-| 010 | 2B | 🔵 Future | Adaptive MFA Strategy |
-| 011 | 2B | 🔵 Future | Liveness Detection Approach |
-| 012 | 2B | 🔵 Future | DPoP Token Binding |
+| ADR | Phase | Status | Title | Separate File |
+|-----|-------|--------|-------|---------------|
+| 001 | 1 | ✅ Accepted | App-Native PKCE Flow | phase-1/adr/ |
+| 002 | 1 | ✅ Accepted | Backend-for-Frontend Pattern | phase-1/adr/ |
+| 003 | 1 | ✅ Accepted | In-Memory → Redis Session Store | phase-1/adr/ |
+| 004 | 2 | ✅ Accepted | WebAuthn Library Selection (react-native-passkey) | phase-2/adr/ |
+| 005 | 2 | ✅ Accepted | Asgardeo FIDO2.1 Direct API | phase-2/adr/ |
+| 006 | 2 | ✅ Accepted | Configurable Session Duration (15–90 Days) | phase-2/adr/ |
+| 007 | 2A | 🟡 Pending | Redis as Rate-Limiting Store | — |
+| 008 | 2A | 🟡 Pending | Immutable Audit Logging | — |
+| 009 | 2A | 🟡 Pending | Device Fingerprinting Approach | — |
+| 010 | 2B | 🔵 Future | Adaptive MFA Strategy | — |
+| 011 | 2B | 🔵 Future | Liveness Detection Approach | — |
+| 012 | 2B | 🔵 Future | DPoP Token Binding (RFC 9449) | — |
 
 ---
 
-**Document Version:** 1.0  
-**Last Updated:** 2026-04-19  
-**Status:** Living Document (updated as decisions are made)
+**Document Version:** 1.1  
+**Last Updated:** 2026-04-20  
+**Status:** Living Document; ADR-004/005/006 status updated to Accepted; ADR-005 title corrected to "Asgardeo FIDO2.1 Direct API"; separate ADR files cross-referenced

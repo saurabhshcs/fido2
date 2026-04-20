@@ -38,7 +38,7 @@ The Phase 1 authentication system implements a secure, standards-compliant OAuth
 │                        │                                      │
 └────────────────────────┼──────────────────────────────────────┘
                          │
-                  HTTPS / TLS 1.2+
+                  HTTPS / TLS 1.3+
                          │
 ┌────────────────────────┼──────────────────────────────────────┐
 │                        ▼                                       │
@@ -118,7 +118,7 @@ The Phase 1 authentication system implements a secure, standards-compliant OAuth
 │                                                               │
 └───────────────────────────┬────────────────────────────────────┘
                             │
-                     HTTPS / TLS 1.2+
+                     HTTPS / TLS 1.3+
                             │
         ┌───────────────────┴───────────────────┐
         │                                       │
@@ -164,6 +164,14 @@ interface SessionData {
     verifier: string;               // PKCE verifier (server-side only, never to client)
     authenticators: Authenticator[];// Available auth methods for this flow
   };
+
+  // Phase 2 extension fields (FIDO2 biometric — see ADR-004, ADR-006)
+  trustTier?: 1 | 2;               // 1 = PKCE password, 2 = FIDO2 biometric (ADR-006)
+  authMethod?: 'pkce' | 'fido2';  // Auth method used to create this session
+  deviceFingerprint?: string;      // SHA256(OS+Model+AppVersion+DeviceID) for device binding
+  fido2SignCount?: number;         // Monotonic counter for credential cloning detection (ADR-004)
+  createdAt?: number;              // Session creation timestamp (ms)
+  expiresAt?: number;              // Absolute expiry (ms); drives cookie maxAge
 }
 ```
 
@@ -210,7 +218,7 @@ Time 8h: Session expires (cookie maxAge reached)
          Mobile app → Dispatch LOGOUT_SUCCESS → Navigate to Login
 ```
 
-**Note:** Phase 1 uses fixed 8-hour timeout. Phase 2 introduces configurable 15–90 day sessions.
+**Note:** Phase 1 uses a fixed 8-hour timeout. Phase 2 introduces configurable 15–90 day sessions via the `SESSION_DURATION_DAYS` environment variable (see ADR-006). FIDO2 biometric sessions (trustTier: 2) receive a maximum of 90 days regardless of configuration.
 
 ---
 
@@ -303,9 +311,10 @@ interface ErrorResponse {
 ## Security Controls
 
 ### Transport Security
-- All communications via HTTPS (TLS 1.2+)
-- HSTS header enforced (production)
+- All communications via HTTPS (TLS 1.3+, per FIDO2.1 transport binding requirements)
+- HSTS header enforced (production): `max-age=31536000; includeSubDomains`
 - No credentials over HTTP
+- Certificate pinning enforced in mobile app from Phase 2A (see FR-2A-004)
 
 ### Credential Protection
 - Passwords never logged
@@ -389,6 +398,20 @@ interface ErrorResponse {
 
 ---
 
-**Document Version:** 1.0  
-**Last Updated:** 2026-04-19  
-**Status:** Complete (Phase 1 delivered)
+## Security Mitigations (RISK_ANALYSIS.md Cross-Reference)
+
+| Risk ID | Risk | Mitigation in This Spec |
+|---------|------|-------------------------|
+| RISK-001 | ROPC→PKCE race condition | BFF gates on `auth.pkce.enabled` flag; PKCE flow is default |
+| RISK-005 | Auth code interception | PKCE S256 challenge: attacker cannot exchange code without verifier |
+| RISK-006 | Token exposure in transit | Tokens stored server-side in session; HttpOnly cookies only |
+| RISK-007 | Device fingerprint mismatch | Phase 2A: SHA256 device binding enforced (FR-2A-003) |
+| RISK-012 | Session fixation | crypto.randomUUID() for session ID; session regenerated post-auth |
+
+See [RISK_ANALYSIS.md](../migration/RISK_ANALYSIS.md) for full risk register.
+
+---
+
+**Document Version:** 1.1  
+**Last Updated:** 2026-04-20  
+**Status:** Complete (Phase 1 delivered); updated to align with ADR-002, ADR-004, ADR-006

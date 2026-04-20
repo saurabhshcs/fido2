@@ -1,9 +1,9 @@
 # Architecture Documentation Suite — Completion Summary
 
-**Completed:** 2026-04-19  
-**Status:** Phase 1 Complete; Phases 2, 2A, 2B Ready for Review  
-**Total Documents:** 30+  
-**Total Pages (estimated):** 150+  
+**Completed:** 2026-04-19 | **Last Updated:** 2026-04-20  
+**Status:** Phase 1 Complete; Phases 2, 2A, 2B Ready for Review; ADR-004/005/006 accepted; WEBAUTHN-ENROLLMENT-SPEC created  
+**Total Documents:** 35+  
+**Total Pages (estimated):** 170+  
 
 ---
 
@@ -59,13 +59,20 @@ The FIDO2 biometric authentication platform has been comprehensively documented 
 | ADR-002 | BFF pattern justification | ✅ Complete |
 | ADR-003 | In-memory session store (Phase 1 → Redis Phase 2A) | ✅ Complete |
 
-### Phase 2 Documentation (3 files + ADRs)
+### Phase 2 Documentation (3 files + ADRs + spec)
 | Document | Purpose | Status |
 |----------|---------|--------|
-| FUNCTIONAL_REQUIREMENTS.md | FR-P2-001 through FR-P2-006 (biometric enrollment, auth, MFA) | ✅ Complete |
-| TECHNICAL_SPECIFICATION.md | WebAuthn flows, attestation, assertion, session duration config | ✅ Complete |
-| API_SPECIFICATION.md | 6 new endpoints: `/auth/fido2/register/*`, `/auth/fido2/assert/*`, credential mgmt | ✅ Complete |
-| ADRs (004–006) | WebAuthn lib, Asgardeo credentials, session duration | ✅ Complete |
+| FUNCTIONAL_REQUIREMENTS.md | FR-P2-001 through FR-P2-008 (enrollment, auth, MFA, feature-flag gating, cloning detection) | ✅ Complete v1.1 |
+| TECHNICAL_SPECIFICATION.md | WebAuthn flows, Asgardeo direct API paths, signCount, trust-tier session config, feature flag guard | ✅ Complete v1.1 |
+| API_SPECIFICATION.md | 7 endpoints: `GET /start-registration`, `POST /finish-registration`, `GET /start-assertion`, `POST /finish-assertion`, credentials CRUD | ✅ Complete v1.1 |
+| ADR-004-webauthn-library.md | react-native-passkey selection, FIDO2.1 Level 2 compliance | ✅ Accepted |
+| ADR-005-asgardeo-fido2-direct-api.md | Asgardeo FIDO2.1 Direct REST API, endpoint contracts | ✅ Accepted |
+| ADR-006-session-duration.md | SESSION_DURATION_DAYS config, GDPR alignment, trust-tier bounds | ✅ Accepted |
+
+### Implementation Spec
+| Document | Purpose | Status |
+|----------|---------|--------|
+| specs/WEBAUTHN-ENROLLMENT-SPEC.md | Token-optimised Claude Code spec: 15 ACs, 5 test scenarios, 4 implementation prompts | ✅ Complete |
 
 ### Phase 2A Documentation (1 comprehensive file + ADRs)
 | Document | Purpose | Status |
@@ -90,10 +97,11 @@ The FIDO2 biometric authentication platform has been comprehensively documented 
 - **Phase 2B:** 100% complete (1 comprehensive + ADRs)
 
 ### Coverage
-- **Functional Requirements:** 12 (Phase 1) + 6 (Phase 2) + 8 (Phase 2A) + 8 (Phase 2B) = 34 FRs
+- **Functional Requirements:** 12 (Phase 1) + 8 (Phase 2, incl. FR-P2-007/008) + 8 (Phase 2A) + 8 (Phase 2B) = 36 FRs
 - **Non-Functional Requirements:** 21 (Phase 1) = baseline for all phases
-- **Architecture Decisions:** 12 ADRs (001–012)
-- **API Endpoints:** 4 (Phase 1) + 6 (Phase 2) + 3 (Phase 2A) + 3 (Phase 2B) = 16 endpoints
+- **Architecture Decisions:** 12 ADRs (001–012); ADR-004/005/006 in separate accepted files under `phase-2/adr/`
+- **API Endpoints:** 4 (Phase 1) + 7 (Phase 2) + 3 (Phase 2A) + 3 (Phase 2B) = 17 endpoints
+- **Implementation Specs:** 1 (WEBAUTHN-ENROLLMENT-SPEC.md — 15 ACs, 5 test scenarios, 4 Claude Code prompts)
 
 ### Quality Standards
 - **British English:** ✅ Applied throughout

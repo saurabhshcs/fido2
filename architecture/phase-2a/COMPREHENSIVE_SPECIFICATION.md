@@ -67,6 +67,13 @@ Rate limiting backend SHALL be configurable:
 - Distributed across multi-server deployments via Redis
 - Metrics exposed: current rate-limit state, hit rate, false positives
 
+**Redis Configuration Requirements (ADR-003, Phase 2A):**
+- Transport: TLS 1.3+ (`socket: { tls: true, rejectUnauthorized: true }`)
+- Authentication: `REDIS_AUTH_TOKEN` environment variable (AUTH token, not password)
+- Key prefix: `sess:` for session keys; `rl:` for rate-limit counters (namespace isolation)
+- Connection: pooled (min 5, max 50); automatic sentinel failover (RTO < 30 seconds)
+- Session TTL aligned with `SESSION_DURATION_DAYS` configuration (max 90 days)
+
 ### FR-2A-008: Session Validation on Activity
 System SHALL validate session fingerprint on every request:
 - Middleware intercepts all authenticated requests
@@ -112,8 +119,10 @@ function computeDeviceFingerprint(): string {
   return sha256(fingerprint_input);
 }
 
-// On login: store in session.deviceFingerprint
-// On subsequent requests: middleware validates
+// On login: store in session.deviceFingerprint (see Phase 1 session schema extension, ADR-003)
+// On subsequent requests: middleware validates fingerprint
+// For FIDO2 sessions (trustTier: 2): device binding also includes fido2SignCount validation
+// Counter mismatch (signCount ≤ stored) triggers COUNTER_MISMATCH before fingerprint check
 ```
 
 ### Certificate Pinning Configuration (iOS/Android)
@@ -235,6 +244,9 @@ Revoke a device session.
 **TC-2A-003:** Certificate pinning validates correctly (lab test with MITM proxy)  
 **TC-2A-004:** Audit log created + signed + retrievable for every auth event  
 **TC-2A-005:** Exponential backoff delays increase per failed attempt  
+**TC-2A-006:** Redis TLS connection rejects non-TLS or unverified certificates  
+**TC-2A-007:** FIDO2 assertion signCount mismatch triggers COUNTER_MISMATCH before fingerprint check (priority ordering)  
+**TC-2A-008:** Rate limit applies to FIDO2 `POST /auth/fido2/finish-assertion` endpoint (FR-2A-001)  
 
 ---
 
@@ -250,6 +262,6 @@ Revoke a device session.
 
 ---
 
-**Document Version:** 1.0  
-**Last Updated:** 2026-04-19  
-**Status:** Phase 2A Planning
+**Document Version:** 1.1  
+**Last Updated:** 2026-04-20  
+**Status:** Phase 2A Planning; updated with Redis TLS/AUTH/prefix requirements (ADR-003), FIDO2 signCount integration in device binding, rate-limit coverage for FIDO2 endpoints (FR-2A-001)
