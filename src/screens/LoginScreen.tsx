@@ -1,4 +1,4 @@
-import React, {useState, useCallback, useEffect} from 'react';
+import React, {useState, useCallback, useEffect, useRef} from 'react';
 import {
   View,
   Text,
@@ -52,18 +52,32 @@ function validate(email: string, password: string): FormErrors {
 // ---------------------------------------------------------------------------
 
 const LoginScreen: React.FC = () => {
-  const {state, login, clearError} = useAuth();
+  const {state, login, loginBiometric, clearError} = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<FormErrors>({});
+  // Inline error shown below the biometric button (not as an Alert).
+  const [biometricError, setBiometricError] = useState<string | null>(null);
+  // Tracks whether the last state.error came from a biometric attempt so we
+  // can show it inline rather than surfacing it as an Alert.
+  const biometricAttemptedRef = useRef(false);
 
-  // Biometric enrolment check — replace with react-native-passkey in Phase 2
-  const hasBiometricEnrolled = false;
+  // Biometric login is available only when the user has previously enrolled.
+  const hasBiometric = state.biometricEnrolled;
 
-  // Show BFF/network errors from the auth context as an Alert
+  // Show BFF/network errors from password login as an Alert.
+  // Biometric errors are shown inline (handled by biometricAttemptedRef).
   useEffect(() => {
-    if (state.error) {
+    if (!state.error) {
+      setBiometricError(null);
+      return;
+    }
+    if (biometricAttemptedRef.current) {
+      setBiometricError('Biometric verification failed. Please use your password instead.');
+      biometricAttemptedRef.current = false;
+      clearError();
+    } else {
       Alert.alert('Sign In Failed', state.error, [
         {text: 'OK', onPress: clearError},
       ]);
@@ -81,18 +95,19 @@ const LoginScreen: React.FC = () => {
       return;
     }
     setErrors({});
+    setBiometricError(null);
     // login() dispatches LOGIN_SUCCESS (→ navigator switches to AppStack)
-    // or LOGIN_FAIL (→ state.error set → useEffect below shows Alert). Never throws.
+    // or LOGIN_FAIL (→ state.error set → useEffect above shows Alert). Never throws.
     await login(email.trim(), password);
   }, [email, password, login]);
 
   const handleBiometricLogin = useCallback(async () => {
-    // TODO: Phase 2 — replace with react-native-passkey assertion → BFF /auth/fido2/assert
-    Alert.alert(
-      'Passkey Coming Soon',
-      'FIDO2 biometric login will be enabled in Phase 2.',
-    );
-  }, []);
+    setBiometricError(null);
+    biometricAttemptedRef.current = true;
+    // loginBiometric dispatches FIDO2_ASSERT_START → SUCCESS | FAIL.
+    // Never throws — error surfaces via state.error → useEffect above.
+    await loginBiometric(email.trim());
+  }, [email, loginBiometric]);
 
   const handleForgotPassword = () => {
     Alert.alert('Reset Password', 'A reset link will be sent to your email address.');
@@ -131,14 +146,21 @@ const LoginScreen: React.FC = () => {
               Use your email and password, or your registered passkey.
             </Text>
 
-            {/* Biometric button (shown when passkey enrolled) */}
-            {hasBiometricEnrolled && (
+            {/* Biometric button (shown only when passkey enrolled) */}
+            {hasBiometric && (
               <>
                 <Button
-                  label="Use Fingerprint / Face ID"
+                  label="Use Biometric"
                   onPress={handleBiometricLogin}
+                  loading={isLoading}
                   style={styles.biometricBtn}
                 />
+
+                {/* Inline biometric error */}
+                {biometricError && (
+                  <Text style={styles.biometricError}>{biometricError}</Text>
+                )}
+
                 <View style={styles.dividerRow}>
                   <View style={styles.dividerLine} />
                   <Text style={styles.dividerLabel}>or sign in with email</Text>
@@ -196,23 +218,6 @@ const LoginScreen: React.FC = () => {
               loading={isLoading}
               style={styles.signInBtn}
             />
-
-            {/* Biometric fallback when not yet enrolled */}
-            {!hasBiometricEnrolled && (
-              <>
-                <View style={styles.dividerRow}>
-                  <View style={styles.dividerLine} />
-                  <Text style={styles.dividerLabel}>or</Text>
-                  <View style={styles.dividerLine} />
-                </View>
-                <Button
-                  label="Set Up Biometric Passkey"
-                  onPress={handleBiometricLogin}
-                  variant="outline"
-                  disabled={isLoading}
-                />
-              </>
-            )}
           </View>
 
           {/* ── Security badge ─────────────────────────────────── */}
@@ -312,7 +317,13 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   biometricBtn: {
-    marginBottom: spacing.md,
+    marginBottom: spacing.xs,
+  },
+  biometricError: {
+    fontSize: fontSize.sm,
+    color: '#DC2626',
+    marginBottom: spacing.sm,
+    lineHeight: 20,
   },
   dividerRow: {
     flexDirection: 'row',

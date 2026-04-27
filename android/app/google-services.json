@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "403701515173",
+    "project_id": "connect-mobile-8a8ea",
+    "storage_bucket": "connect-mobile-8a8ea.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:403701515173:android:b3bd52d94d8bc8152b1e4c",
+        "android_client_info": {
+          "package_name": "com.fido2"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCIMtoX43HZJij0qT18KOKBnBw9jNS3diw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -4,6 +4,8 @@ import {useAuth} from '../context/AuthContext';
 import SplashScreen from '../screens/SplashScreen';
 import LoginScreen from '../screens/LoginScreen';
 import HomeScreen from '../screens/HomeScreen';
+import BiometricEnrollmentScreen from '../screens/BiometricEnrollmentScreen';
+import PasskeyListScreen from '../screens/PasskeyListScreen';
 
 // ---------------------------------------------------------------------------
 // Param lists
@@ -17,8 +19,8 @@ export type AuthStackParamList = {
 /** Screens shown after successful authentication. */
 export type AppStackParamList = {
   Home: undefined;
-  // Phase 2: PasskeyRegister: undefined;
-  // Phase 2: PasskeyList: undefined;
+  BiometricEnrollment: undefined;
+  PasskeyList: undefined;
 };
 
 // ---------------------------------------------------------------------------
@@ -37,9 +39,21 @@ function AuthNavigator() {
 }
 
 function AppNavigatorStack() {
+  const {state} = useAuth();
+
+  // Route new users through the enrolment prompt.
+  // Users who have already enrolled (or skipped) go straight to Home.
+  const initialRoute: keyof AppStackParamList = state.biometricEnrolled
+    ? 'Home'
+    : 'BiometricEnrollment';
+
   return (
-    <AppStack.Navigator screenOptions={{headerShown: false}}>
+    <AppStack.Navigator
+      initialRouteName={initialRoute}
+      screenOptions={{headerShown: false}}>
+      <AppStack.Screen name="BiometricEnrollment" component={BiometricEnrollmentScreen} />
       <AppStack.Screen name="Home" component={HomeScreen} />
+      <AppStack.Screen name="PasskeyList" component={PasskeyListScreen} />
     </AppStack.Navigator>
   );
 }

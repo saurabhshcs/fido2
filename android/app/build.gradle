@@ -1,6 +1,7 @@
 apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
+apply plugin: "com.google.gms.google-services"
 apply from: "../../node_modules/@react-native-community/cli-platform-android/native_modules.gradle"
 
 /**
@@ -118,6 +119,12 @@ dependencies {
     } else {
         implementation jscFlavor
     }
+
+    // Firebase BoM — manages all Firebase library versions consistently
+    implementation platform('com.google.firebase:firebase-bom:33.7.0')
+
+    // Firebase Analytics (add other Firebase SDKs here without version numbers)
+    implementation 'com.google.firebase:firebase-analytics'
 }
 
 applyNativeModulesAppBuildGradle(project)

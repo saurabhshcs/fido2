@@ -21,7 +21,7 @@
 
 // For physical Android device, use localhost after `adb reverse tcp:3001 tcp:3001`
 // For Android emulator, both 10.0.2.2:3001 and localhost:3001 work with adb reverse
-const BFF_BASE_URL = __DEV__ ? 'http://localhost:3001' : 'https://YOUR_PROD_BFF_URL';
+export const BFF_BASE_URL = __DEV__ ? 'http://localhost:3001' : 'https://YOUR_PROD_BFF_URL';
 
 export class ApiError extends Error {
   constructor(
@@ -34,7 +34,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(`${BFF_BASE_URL}${path}`, {
     ...options,
     credentials: 'include',
@@ -52,9 +52,13 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const body = await response.json().catch(() => ({}));
 
   if (!response.ok) {
+    // BFF error envelopes come in two shapes:
+    //   { code, message }           — from most auth routes
+    //   { error: { code, message }} — from middleware rejections (e.g. fido2Gate)
+    const envelope = body as {code?: string; message?: string; error?: {code?: string; message?: string}};
     throw new ApiError(
-      (body as {code?: string}).code ?? 'UNKNOWN_ERROR',
-      (body as {message?: string}).message ?? 'An unexpected error occurred',
+      envelope.code ?? envelope.error?.code ?? 'UNKNOWN_ERROR',
+      envelope.message ?? envelope.error?.message ?? 'An unexpected error occurred',
       response.status,
     );
   }

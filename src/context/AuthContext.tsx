@@ -7,6 +7,8 @@
  * Auth state machine:
  *   initializing → (session check) → unauthenticated | authenticated
  *   unauthenticated → (login) → loading → authenticated | unauthenticated
+ *   unauthenticated → (loginBiometric) → loading → authenticated | unauthenticated
+ *   authenticated → (enrollBiometric) → authenticated (biometricEnrolled: true)
  *   authenticated → (logout) → unauthenticated
  */
 import React, {
@@ -19,6 +21,8 @@ import React, {
   ReactNode,
 } from 'react';
 import {AppState} from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {Passkey} from 'react-native-passkey';
 import {
   loginWithEmail,
   getSession,
@@ -26,21 +30,29 @@ import {
   AuthProfile,
   ApiError,
 } from '../api/authApi';
+import {
+  startRegistration,
+  finishRegistration,
+  startAssertion,
+  finishAssertion,
+} from '../api/fido2Api';
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
 export type AuthStatus =
-  | 'initializing'   // Boot: checking existing session
-  | 'loading'        // A login/logout call is in-flight
-  | 'authenticated'  // Valid session — AppStack is rendered
+  | 'initializing'    // Boot: checking existing session
+  | 'loading'         // A login/logout/biometric call is in-flight
+  | 'authenticated'   // Valid session — AppStack is rendered
   | 'unauthenticated'; // No session — AuthStack is rendered
 
 export interface AuthState {
   status: AuthStatus;
   user: AuthProfile | null;
   error: string | null;
+  /** True if the user has enrolled a passkey on this device (AsyncStorage flag). */
+  biometricEnrolled: boolean;
 }
 
 interface AuthContextValue {
@@ -49,6 +61,8 @@ interface AuthContextValue {
   logout: () => Promise<void>;
   restoreSession: () => Promise<void>;
   clearError: () => void;
+  enrollBiometric: () => Promise<void>;
+  loginBiometric: (email: string) => Promise<void>;
 }
 
 // ---------------------------------------------------------------------------
@@ -63,12 +77,20 @@ type AuthAction =
   | {type: 'LOGIN_SUCCESS'; payload: AuthProfile}
   | {type: 'LOGIN_FAIL'; payload: string}
   | {type: 'LOGOUT_SUCCESS'}
-  | {type: 'CLEAR_ERROR'};
+  | {type: 'CLEAR_ERROR'}
+  | {type: 'SET_BIOMETRIC_ENROLLED'; enrolled: boolean}
+  | {type: 'FIDO2_ENROLL_START'}
+  | {type: 'FIDO2_ENROLL_SUCCESS'}
+  | {type: 'FIDO2_ENROLL_FAIL'; error: string}
+  | {type: 'FIDO2_ASSERT_START'}
+  | {type: 'FIDO2_ASSERT_SUCCESS'; payload: AuthProfile}
+  | {type: 'FIDO2_ASSERT_FAIL'; error: string};
 
 const initialState: AuthState = {
   status: 'initializing',
   user: null,
   error: null,
+  biometricEnrolled: false,
 };
 
 function authReducer(state: AuthState, action: AuthAction): AuthState {
@@ -76,19 +98,52 @@ function authReducer(state: AuthState, action: AuthAction): AuthState {
     case 'RESTORE_START':
       return {...state, status: 'initializing', error: null};
     case 'RESTORE_SUCCESS':
-      return {status: 'authenticated', user: action.payload, error: null};
+      return {
+        ...state,
+        status: 'authenticated',
+        user: action.payload,
+        error: null,
+      };
     case 'RESTORE_FAIL':
-      return {status: 'unauthenticated', user: null, error: null};
+      return {...state, status: 'unauthenticated', user: null, error: null};
     case 'LOGIN_START':
       return {...state, status: 'loading', error: null};
     case 'LOGIN_SUCCESS':
-      return {status: 'authenticated', user: action.payload, error: null};
+      return {status: 'authenticated', user: action.payload, biometricEnrolled: state.biometricEnrolled, error: null};
     case 'LOGIN_FAIL':
-      return {status: 'unauthenticated', user: null, error: action.payload};
+      return {...state, status: 'unauthenticated', user: null, error: action.payload};
     case 'LOGOUT_SUCCESS':
-      return {status: 'unauthenticated', user: null, error: null};
+      // biometricEnrolled is a device flag — preserved across logout so the
+      // biometric button reappears on the login screen after sign-out.
+      return {...state, status: 'unauthenticated', user: null, error: null};
     case 'CLEAR_ERROR':
       return {...state, error: null};
+    case 'SET_BIOMETRIC_ENROLLED':
+      return {...state, biometricEnrolled: action.enrolled};
+
+    // ── FIDO2 Enrolment (happens while authenticated) ──────────────────────
+    // Status is intentionally NOT changed to 'loading' — the user is already
+    // in the authenticated stack; the screen manages its own loading state.
+    case 'FIDO2_ENROLL_START':
+      return {...state, error: null};
+    case 'FIDO2_ENROLL_SUCCESS':
+      return {...state, biometricEnrolled: true, error: null};
+    case 'FIDO2_ENROLL_FAIL':
+      return {...state, error: action.error};
+
+    // ── FIDO2 Assertion (unauthenticated → authenticated) ──────────────────
+    case 'FIDO2_ASSERT_START':
+      return {...state, status: 'loading', error: null};
+    case 'FIDO2_ASSERT_SUCCESS':
+      return {
+        status: 'authenticated',
+        user: action.payload,
+        biometricEnrolled: true,
+        error: null,
+      };
+    case 'FIDO2_ASSERT_FAIL':
+      return {...state, status: 'unauthenticated', error: action.error};
+
     default:
       return state;
   }
@@ -125,7 +180,12 @@ export function AuthProvider({children}: {children: ReactNode}) {
   const restoreSession = useCallback(async () => {
     dispatch({type: 'RESTORE_START'});
     try {
-      const user = await getSession();
+      // Load session + enrolment flag in parallel so neither blocks the other.
+      const [user, enrolledValue] = await Promise.all([
+        getSession(),
+        AsyncStorage.getItem('hasEnrolledBiometric'),
+      ]);
+      dispatch({type: 'SET_BIOMETRIC_ENROLLED', enrolled: enrolledValue === 'true'});
       if (user) {
         dispatch({type: 'RESTORE_SUCCESS', payload: user});
       } else {
@@ -150,7 +210,6 @@ export function AuthProvider({children}: {children: ReactNode}) {
           : 'Could not reach the server. Check your connection.';
       dispatch({type: 'LOGIN_FAIL', payload: message});
       // Do NOT re-throw — LoginScreen shows the error via the state.error useEffect.
-      // Re-throwing would cause a double Alert.
     }
   }, []);
 
@@ -167,8 +226,88 @@ export function AuthProvider({children}: {children: ReactNode}) {
     dispatch({type: 'CLEAR_ERROR'});
   }, []);
 
+  /**
+   * Enrolment ceremony — called from BiometricEnrollmentScreen.
+   * User must already have a valid PKCE session (trustTier ≥ 1).
+   * Does NOT throw — stores error in state.error for the screen to display.
+   */
+  const enrollBiometric = useCallback(async () => {
+    dispatch({type: 'FIDO2_ENROLL_START'});
+    try {
+      const options = await startRegistration();
+      let attestation;
+      try {
+        attestation = await Passkey.create(options);
+      } catch {
+        // Map platform/user-cancellation errors to ApiError so the outer
+        // catch always deals with a single error type.
+        throw new ApiError(
+          'PASSKEY_CANCELLED',
+          'Biometric enrolment was cancelled or is not available on this device.',
+          0,
+        );
+      }
+      await finishRegistration(attestation);
+      await AsyncStorage.setItem('hasEnrolledBiometric', 'true');
+      dispatch({type: 'FIDO2_ENROLL_SUCCESS'});
+    } catch (err) {
+      const message =
+        err instanceof ApiError
+          ? err.message
+          : 'Biometric enrolment failed. Please try again.';
+      dispatch({type: 'FIDO2_ENROLL_FAIL', error: message});
+      // Do NOT re-throw — BiometricEnrollmentScreen reads state.error.
+    }
+  }, []);
+
+  /**
+   * Assertion ceremony — called from LoginScreen.
+   * Establishes a new FIDO2 session (trustTier 2, 90-day duration).
+   * Does NOT throw — stores error in state.error for the screen to display.
+   *
+   * Security: only credentialId (truncated) is logged; signature,
+   * authenticatorData, and clientDataJSON are never logged.
+   */
+  const loginBiometric = useCallback(async (email: string) => {
+    dispatch({type: 'FIDO2_ASSERT_START'});
+    try {
+      const options = await startAssertion(email);
+      let assertion;
+      try {
+        assertion = await Passkey.get(options);
+      } catch {
+        throw new ApiError(
+          'PASSKEY_CANCELLED',
+          'Biometric verification was cancelled or is not available on this device.',
+          0,
+        );
+      }
+      if (__DEV__) {
+        // Only log credentialId, never assertion crypto material.
+        console.log('[FIDO2] assertion credentialId:', assertion.id?.slice(0, 8) + '…');
+      }
+      const result = await finishAssertion(assertion);
+      dispatch({
+        type: 'FIDO2_ASSERT_SUCCESS',
+        payload: {
+          email: result.email,
+          displayName: result.displayName,
+          crmId: result.crmId,
+        },
+      });
+    } catch (err) {
+      const message =
+        err instanceof ApiError
+          ? err.message
+          : 'Biometric verification failed. Please use your password instead.';
+      dispatch({type: 'FIDO2_ASSERT_FAIL', error: message});
+      // Do NOT re-throw — LoginScreen reads state.error.
+    }
+  }, []);
+
   return (
-    <AuthContext.Provider value={{state, login, logout, restoreSession, clearError}}>
+    <AuthContext.Provider
+      value={{state, login, logout, restoreSession, clearError, enrollBiometric, loginBiometric}}>
       {children}
     </AuthContext.Provider>
   );

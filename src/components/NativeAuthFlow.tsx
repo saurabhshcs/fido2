@@ -187,7 +187,7 @@ const NativeAuthFlow: React.FC<NativeAuthFlowProps> = ({onSuccess, onError}) => 
             <Text style={styles.stepSubtitle}>
               {isPasswordStep
                 ? 'Confirm your password to complete sign in.'
-                : 'We'll use this to sign you into your account.'}
+                : "We'll use this to sign you into your account."}
             </Text>
           </View>
 

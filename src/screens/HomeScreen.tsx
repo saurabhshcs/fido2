@@ -43,7 +43,7 @@ const Tile: React.FC<TileProps> = ({icon, title, subtitle, onPress, accent = col
 // Screen
 // ---------------------------------------------------------------------------
 
-const HomeScreen: React.FC<Props> = () => {
+const HomeScreen: React.FC<Props> = ({navigation}) => {
   // Auth state comes from context — no route params needed
   const {state, logout} = useAuth();
 
@@ -64,11 +64,9 @@ const HomeScreen: React.FC<Props> = () => {
     ]);
   };
 
-  const handlePasskeySetup = () =>
-    Alert.alert('Passkey Setup', 'FIDO2 passkey registration flow will launch here in Phase 2.');
+  const handlePasskeySetup = () => navigation.navigate('BiometricEnrollment');
 
-  const handlePasskeyList = () =>
-    Alert.alert('Registered Passkeys', 'Your enrolled passkeys will be listed here in Phase 2.');
+  const handlePasskeyList = () => navigation.navigate('PasskeyList');
 
   const handleSecurityLog = () =>
     Alert.alert('Security Log', 'Authentication events and audit log coming soon.');

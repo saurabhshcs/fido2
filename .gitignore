@@ -172,3 +172,6 @@ ios/.xcode.env.local
 .metro-health-check*
 android/app/src/main/assets/index.android.bundle
 android/app/src/main/assets/index.android.bundle.map
+
+# macOS iCloud .nosync build dirs (symlinked to block iCloud sync)
+*.nosync/
